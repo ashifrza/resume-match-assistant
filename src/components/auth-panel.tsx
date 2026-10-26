@@ -1,0 +1,89 @@
+import Link from "next/link";
+import { Brand } from "@/components/brand";
+import {
+  requestPasswordResetAction,
+  signInAction,
+  signUpAction,
+  updatePasswordAction,
+} from "@/app/auth/actions";
+
+type AuthMode = "login" | "signup" | "forgot" | "reset";
+
+const errorMessages: Record<string, string> = {
+  credentials: "We could not sign you in with those details. Check your email and password and try again.",
+  invalid: "Use a valid email, matching passwords, and a password with at least 8 characters.",
+  signup: "We could not create the account. Check the email and try again, or sign in if you already registered.",
+  email: "Enter a valid email address.",
+  request: "We could not send the reset email. Check the Supabase email settings and try again.",
+  update: "We could not update the password. Request a new reset link and try again.",
+  callback: "That email link is invalid or expired. Request a new link and try again.",
+};
+
+const successMessages: Record<string, string> = {
+  "check-email": "Account request received. Check your inbox for the confirmation link before signing in.",
+  sent: "If an account uses that email, password reset instructions will arrive shortly.",
+  "signed-out": "You have signed out.",
+};
+
+export function AuthPanel({
+  mode,
+  error,
+  message,
+  nextPath = "/dashboard",
+}: {
+  mode: AuthMode;
+  error?: string;
+  message?: string;
+  nextPath?: string;
+}) {
+  const content = {
+    login: { eyebrow: "WELCOME BACK", title: "Sign in to your workspace.", copy: "Open your workspace. Saving real resume comparisons comes in a later step." },
+    signup: { eyebrow: "GET STARTED", title: "Create your account.", copy: "Set up your workspace to start comparing roles." },
+    forgot: { eyebrow: "ACCOUNT HELP", title: "Reset your password.", copy: "We will send a secure reset link if an account matches that email." },
+    reset: { eyebrow: "ACCOUNT HELP", title: "Choose a new password.", copy: "Use at least 8 characters. Your new password will replace the old one." },
+  }[mode];
+
+  return (
+    <main className="auth-page">
+      <div className="auth-top"><Brand /><Link href="/">Back to home</Link></div>
+      <section className="auth-card">
+        <div className="auth-eyebrow"><span className="eyebrow-dot" />{content.eyebrow}</div>
+        <h1>{content.title}</h1>
+        <p className="auth-copy">{content.copy}</p>
+        {error && errorMessages[error] && <p className="auth-message auth-error" role="alert">{errorMessages[error]}</p>}
+        {message && successMessages[message] && <p className="auth-message auth-success" role="status">{successMessages[message]}</p>}
+
+        {mode === "login" && <form action={signInAction} className="auth-form">
+          <input type="hidden" name="next" value={nextPath} />
+          <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+          <label>Password<input name="password" type="password" autoComplete="current-password" required minLength={8} /></label>
+          <button className="button button-primary" type="submit">Sign in <span aria-hidden="true">→</span></button>
+        </form>}
+
+        {mode === "signup" && <form action={signUpAction} className="auth-form">
+          <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+          <label>Password<input name="password" type="password" autoComplete="new-password" required minLength={8} /></label>
+          <label>Confirm password<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={8} /></label>
+          <button className="button button-primary" type="submit">Create account <span aria-hidden="true">→</span></button>
+        </form>}
+
+        {mode === "forgot" && <form action={requestPasswordResetAction} className="auth-form">
+          <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+          <button className="button button-primary" type="submit">Send reset link <span aria-hidden="true">→</span></button>
+        </form>}
+
+        {mode === "reset" && <form action={updatePasswordAction} className="auth-form">
+          <label>New password<input name="password" type="password" autoComplete="new-password" required minLength={8} /></label>
+          <label>Confirm new password<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={8} /></label>
+          <button className="button button-primary" type="submit">Save new password <span aria-hidden="true">→</span></button>
+        </form>}
+
+        {mode === "login" && <p className="auth-footnote"><Link href="/forgot-password">Forgot password?</Link><span>New here? <Link href="/signup">Create an account</Link></span></p>}
+        {mode === "signup" && <p className="auth-footnote">Already have an account? <Link href="/login">Sign in</Link></p>}
+        {(mode === "forgot" || mode === "reset") && <p className="auth-footnote"><Link href="/login">Return to sign in</Link></p>}
+        <p className="auth-privacy">Authentication is handled by Supabase. Passwords are never stored by this app.</p>
+      </section>
+      <p className="auth-footer">Resume Match Assistant · Step 2: Accounts</p>
+    </main>
+  );
+}
