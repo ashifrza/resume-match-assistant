@@ -21,17 +21,38 @@ The dev script uses Next.js Webpack to avoid the Turbopack worker issue seen in 
 
 The app routes email confirmation and password reset through `/auth/confirm`. The `/setup` page repeats these steps if the Supabase environment values are missing.
 
+## Step 3: Prepare the database
+
+The starter migration is `supabase/migrations/20261027000000_create_resume_analyses.sql`. Open it in VS Code, copy its contents into **Supabase Dashboard → SQL Editor → New query**, and run it. The migration creates the saved-analysis table, grants only signed-in users the needed table operations, and adds row-level security policies so each user can access only their own rows. Anonymous users receive no table access.
+
+This table stores the resume text and job description with each saved analysis. Use sample text while learning unless you are comfortable storing that personal information in your Supabase project. The migration creates the database structure; the app connects to it in the next steps.
+
+## Step 4: Save private drafts
+
+Before connecting AI, a signed-in user could explicitly save a draft. The history page reads saved rows from Supabase, where row-level security restricts each account to its own data. The AI step replaces the fixed preview with an actual model response and stores the report with the submitted resume and job description.
+
+## Step 5: Run a Gemini AI comparison
+
+The Analyze form sends the role, resume, and job description from a server action to Gemini using structured JSON output. `GEMINI_MODEL` selects the model and defaults to `gemini-3.5-flash-lite`. The server validates the returned fields, then saves the report and source text to the signed-in user's Supabase row. The Gemini key is read only from the server environment and is never sent to browser code.
+
+1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/app/api-keys) and make sure it is associated with a project that can use the Gemini API.
+2. Add `GEMINI_API_KEY=your-key` to `.env.local` (edit the existing file; do not replace your Supabase values). Keep the key private and do not add a `NEXT_PUBLIC_` prefix.
+3. Set `GEMINI_MODEL=gemini-3.5-flash-lite`, or use another model enabled for your project.
+4. Restart `pnpm dev`, sign in, open `/analyze`, and click **Analyze and save report**.
+
+The Gemini free tier has usage limits, and Google may use content submitted through the free tier to improve its products. Use sample text rather than a real resume while learning. The app also saves the submitted text in your Supabase project because it stores the completed analysis. Review [Gemini API pricing and data-use details](https://ai.google.dev/gemini-api/docs/pricing) before using real personal information or enabling paid usage.
+
 ## Routes
 
 - `/` introduces the product.
 - `/login`, `/signup`, `/forgot-password`, and `/reset-password` handle account access.
-- `/dashboard`, `/analyze`, and `/history` require a verified Supabase session.
+- `/dashboard`, `/analyze`, `/history`, and `/reports/[id]` require a verified Supabase session. A successful analysis opens its saved report page; History links back to each report.
 - `/setup` explains how to connect Supabase.
 
 ## Current limits
 
-Authentication flows are implemented, but they still need your Supabase project values in `.env.local` before you can create an account. Analyses, history rows, and usage counts still use fictional sample data. There is no database schema, real AI call, enforced usage limit, or billing flow yet. Those are later steps. The analysis form still shows fixed sample feedback and does not send resume text to an AI service.
+Authentication flows are implemented, and local Supabase project values are in `.env.local`; email signup still needs to be confirmed end to end. The starter analysis schema must be run in the Supabase SQL Editor. Saved analysis records and the history page use Supabase, but the dashboard's example history and usage card remain fictional. The Gemini call requires an API key in `.env.local`. Per-user usage limits and billing are the next milestones; this learning version does not yet enforce a quota.
 
 ## Stack
 
-Next.js App Router, React, TypeScript, Tailwind CSS 4, Supabase Auth, and Supabase SSR cookie sessions.
+Next.js App Router, React, TypeScript, Tailwind CSS 4, Supabase Auth, Supabase SSR cookie sessions, and the Gemini API.

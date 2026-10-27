@@ -41,7 +41,7 @@ export function AppShell({ active, children, userEmail }: { active: AppSection; 
       </aside>
       <main className="app-main">
         <div className="mobile-topbar"><Brand /><Link className="button button-small button-dark" href="/analyze"><Icon name="plus" size={15} /> New</Link></div>
-        <div className="demo-banner"><Icon name="shield" size={14} /> Prototype only. Uses sample data and does not send anything to an AI service.</div>
+        <div className="demo-banner"><Icon name="shield" size={14} /> Gemini analysis is active on New analysis. Overview metrics and recent comparison examples are sample data.</div>
         <div className="app-content">{children}</div>
         <nav className="mobile-nav" aria-label="Workspace">
           {navigation.map((item) => <Link key={item.key} href={item.href} className={active === item.key ? "active" : undefined} aria-current={active === item.key ? "page" : undefined}><Icon name={item.icon} size={17} /><span>{item.label}</span></Link>)}
