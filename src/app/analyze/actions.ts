@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { analyzeResumeWithGemini, type ResumeAnalysis } from "@/lib/ai/analyze-resume";
 import { createClient } from "@/lib/supabase/server";
+import { MONTHLY_ANALYSIS_LIMIT } from "@/lib/usage/analysis-quota";
 
 export type AnalyzeResumeState = {
   status: "idle" | "success" | "error";
@@ -89,6 +90,47 @@ export async function analyzeResumeAction(
       return {
         status: "error",
         message: "Your session expired. Sign in again, then retry.",
+        analysis: null,
+        saved: false,
+        resultFor: null,
+      };
+    }
+
+    if (!process.env.GEMINI_API_KEY?.trim()) {
+      return {
+        status: "error",
+        message: getPublicErrorMessage(new Error("GEMINI_API_KEY_MISSING")),
+        analysis: null,
+        saved: false,
+        resultFor: null,
+      };
+    }
+
+    const { data: quotaData, error: quotaError } = await supabase.rpc("consume_analysis_quota");
+    const quota = Array.isArray(quotaData) ? quotaData[0] : null;
+    if (quotaError || !quota || typeof quota.allowed !== "boolean") {
+      if (process.env.NODE_ENV !== "production") {
+        console.error("Could not reserve monthly analysis usage:", quotaError?.message, quotaError?.code);
+      }
+      return {
+        status: "error",
+        message: "The monthly usage limit could not be checked. Run the usage-limit SQL migration in Supabase, then try again.",
+        analysis: null,
+        saved: false,
+        resultFor: null,
+      };
+    }
+
+    revalidatePath("/analyze");
+    revalidatePath("/dashboard");
+
+    if (!quota.allowed) {
+      const resetDate = typeof quota.resets_at === "string"
+        ? new Date(quota.resets_at).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })
+        : "the start of next month";
+      return {
+        status: "error",
+        message: `You have used all ${MONTHLY_ANALYSIS_LIMIT} Gemini requests for this month. Your limit resets ${resetDate}.`,
         analysis: null,
         saved: false,
         resultFor: null,

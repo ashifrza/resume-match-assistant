@@ -42,17 +42,55 @@ The Analyze form sends the role, resume, and job description from a server actio
 
 The Gemini free tier has usage limits, and Google may use content submitted through the free tier to improve its products. Use sample text rather than a real resume while learning. The app also saves the submitted text in your Supabase project because it stores the completed analysis. Review [Gemini API pricing and data-use details](https://ai.google.dev/gemini-api/docs/pricing) before using real personal information or enabling paid usage.
 
+## Step 6: Enforce an account usage limit
+
+The app allows five Gemini requests per signed-in account per UTC calendar month. Before calling Gemini, the server asks Supabase to reserve one request slot. The database performs this reservation atomically, so two parallel requests cannot both claim the last slot. Failed Gemini requests still count because the provider may have received or processed them. This quota limits this app's requests; it does not change the separate limits on your Google AI Studio project.
+
+Run `supabase/migrations/20261028000000_add_monthly_analysis_quota.sql` in **Supabase Dashboard → SQL Editor → New query**, the same way as the previous migration. The app will then show current usage in the sidebar and dashboard, block a sixth request, and show the reset date. If the migration has not been run, AI requests fail closed rather than bypassing the limit.
+
+## Step 7: Upload a resume file
+
+On `/analyze`, choose a text-based PDF, DOCX, or TXT file up to 4 MB. The server extracts the text and puts it in the existing editable resume field; review it before submitting. PDFs are limited to 10 pages and extracted resumes to 12,000 characters. The original file is parsed in memory and is not stored. Scanned PDFs without selectable text need OCR, which this version does not include.
+
+## Step 8: Prepare plans and billing
+
+The `/billing` page shows the active five-request Free allowance. Run `supabase/migrations/20261029000000_add_subscription_foundation.sql` in the Supabase SQL Editor to create a private subscription-status table. Signed-in users can read only their own subscription row; clients cannot write subscription state.
+
+## Step 9: Try Stripe subscriptions safely
+
+The app now has Stripe-hosted **test-mode** Checkout and a signed webhook endpoint. It refuses live Stripe secret keys. A test checkout does not charge real money and does not increase the app's five-request Gemini limit. Stripe's webhook updates subscription status; returning to the app after Checkout does not itself prove payment succeeded.
+
+1. In the [Stripe Dashboard](https://dashboard.stripe.com), turn on **test mode**. Create a product such as `Matchwise Pro (Test)` with a recurring price. You choose the test amount; copy its `price_...` ID.
+2. In `.env.local`, add the test secret key from Stripe (starts with `sk_test_`) and the Price ID:
+
+   ```env
+   STRIPE_SECRET_KEY=sk_test_your_test_key
+   STRIPE_PRICE_ID=price_your_test_price
+   ```
+
+3. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli), then open a **second VS Code terminal** and run this while the app is running:
+
+   ```powershell
+   stripe listen --forward-to http://localhost:3000/api/stripe/webhook --events customer.subscription.created,customer.subscription.updated,customer.subscription.deleted
+   ```
+
+   The CLI prints a webhook signing secret starting with `whsec_`. Add it as `STRIPE_WEBHOOK_SECRET` in `.env.local`.
+4. In Supabase Project Settings → API Keys, copy the server-side secret key (starts with `sb_secret_`) into `.env.local` as `SUPABASE_SECRET_KEY`. It bypasses row-level security, so never prefix it with `NEXT_PUBLIC_`, expose it in browser code, or commit it. Supabase is moving from the older `service_role` key to secret keys.
+5. Restart the Next.js dev server. On `/billing`, **Start test checkout** appears when the configuration is complete. Use Stripe's [test card](https://docs.stripe.com/testing#cards) `4242 4242 4242 4242`, any future expiry, and any CVC to simulate a successful payment.
+
+To repeat the exercise, cancel the test subscription from the Stripe Dashboard while test mode is on. Paid entitlements, plan-based request limits, live payments, and the customer portal are not implemented.
+
 ## Routes
 
 - `/` introduces the product.
 - `/login`, `/signup`, `/forgot-password`, and `/reset-password` handle account access.
-- `/dashboard`, `/analyze`, `/history`, and `/reports/[id]` require a verified Supabase session. A successful analysis opens its saved report page; History links back to each report.
+- `/dashboard`, `/analyze`, `/history`, `/reports/[id]`, and `/billing` require a verified Supabase session. A successful analysis opens its saved report page; History links back to each report.
 - `/setup` explains how to connect Supabase.
 
 ## Current limits
 
-Authentication flows are implemented, and local Supabase project values are in `.env.local`; email signup still needs to be confirmed end to end. The starter analysis schema must be run in the Supabase SQL Editor. Saved analysis records and the history page use Supabase, but the dashboard's example history and usage card remain fictional. The Gemini call requires an API key in `.env.local`. Per-user usage limits and billing are the next milestones; this learning version does not yet enforce a quota.
+Authentication flows are implemented, and local Supabase project values are in `.env.local`. The analysis, monthly-quota, and subscription-foundation migrations must be run in the Supabase SQL Editor. Saved analysis records and history use Supabase, while dashboard comparison examples remain fictional. The Gemini call requires an API key in `.env.local`. Resume upload supports text-based PDF, DOCX, and TXT files; scanned-PDF OCR is not included. The monthly free quota is enforced. Stripe Checkout and webhook synchronization work in test mode only; paid entitlements, live payments, plan-based limits, and subscription management are not implemented.
 
 ## Stack
 
-Next.js App Router, React, TypeScript, Tailwind CSS 4, Supabase Auth, Supabase SSR cookie sessions, and the Gemini API.
+Next.js App Router, React, TypeScript, Tailwind CSS 4, Supabase Auth, Supabase SSR cookie sessions, the Gemini API, and Stripe Billing in test mode.

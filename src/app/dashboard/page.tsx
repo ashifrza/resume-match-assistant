@@ -3,18 +3,21 @@ import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/icon";
 import { sampleHistory, sampleResult } from "@/lib/demo-data";
 import { requireUser } from "@/lib/auth/require-user";
+import { formatQuotaReset, getAnalysisUsage } from "@/lib/usage/analysis-quota";
 
 export default async function DashboardPage() {
   const user = await requireUser("/dashboard");
+  const usage = await getAnalysisUsage();
+  const usagePercent = usage.available ? Math.min(100, (usage.used / usage.limit) * 100) : 0;
   return (
     <AppShell active="dashboard" userEmail={user.email}>
       <header className="page-heading">
         <div><div className="breadcrumb">Workspace / Overview</div><h1>Your job search, at a glance.</h1><p>A sample workspace to show how Resume Match Assistant will work.</p></div>
         <Link className="button button-primary" href="/analyze"><Icon name="plus" size={16} /> Start an analysis</Link>
       </header>
-      <section className="usage-card" aria-label="Demo usage">
-        <div><div className="usage-label">YOUR SAMPLE WORKSPACE</div><h2>Build a clearer application, one role at a time.</h2><p>Compare the evidence in a resume with the needs of a specific job.</p></div>
-        <div className="usage-meter"><div className="usage-meter-top"><span>Demo analyses</span><span>2 of 5 used</span></div><div className="quota-track"><span /></div></div>
+      <section className="usage-card" aria-label="Monthly Gemini request limit">
+        <div><div className="usage-label">YOUR MONTHLY USAGE</div><h2>Build a clearer application, one role at a time.</h2><p>Compare the evidence in a resume with the needs of a specific job.</p></div>
+        <div className="usage-meter"><div className="usage-meter-top"><span>Gemini requests</span><span>{usage.available ? `${usage.used} of ${usage.limit} used` : "Usage unavailable"}</span></div><div className="quota-track"><span style={{ width: `${usagePercent}%` }} /></div><p className="usage-reset">{usage.available ? formatQuotaReset(usage.resetsAt) : "Run the usage-limit migration in Supabase."}</p></div>
         <Link className="button button-outline" href="/history">View history <Icon name="arrow-right" size={14} /></Link>
       </section>
       <div className="dashboard-grid">

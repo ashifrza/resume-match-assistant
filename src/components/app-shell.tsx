@@ -3,16 +3,20 @@ import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { Icon, type IconName } from "@/components/icon";
 import { signOutAction } from "@/app/auth/actions";
+import { formatQuotaReset, getAnalysisUsage } from "@/lib/usage/analysis-quota";
 
-type AppSection = "dashboard" | "analyze" | "history";
+type AppSection = "dashboard" | "analyze" | "history" | "billing";
 const navigation: { label: string; href: string; key: AppSection; icon: IconName }[] = [
   { label: "Overview", href: "/dashboard", key: "dashboard", icon: "overview" },
   { label: "New analysis", href: "/analyze", key: "analyze", icon: "analyze" },
   { label: "History", href: "/history", key: "history", icon: "history" },
+  { label: "Plan & billing", href: "/billing", key: "billing", icon: "card" },
 ];
 
-export function AppShell({ active, children, userEmail }: { active: AppSection; children: ReactNode; userEmail: string }) {
+export async function AppShell({ active, children, userEmail }: { active: AppSection; children: ReactNode; userEmail: string }) {
   const initials = userEmail.slice(0, 2).toUpperCase();
+  const usage = await getAnalysisUsage();
+  const usagePercent = usage.available ? Math.min(100, (usage.used / usage.limit) * 100) : 0;
 
   return (
     <div className="app-layout">
@@ -28,9 +32,9 @@ export function AppShell({ active, children, userEmail }: { active: AppSection; 
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-quota">
-            <div className="quota-heading"><span>Demo usage</span><span className="quota-count">2 / 5</span></div>
-            <div className="quota-track"><span /></div>
-            <p>Sample limit for this prototype</p>
+            <div className="quota-heading"><span>Monthly AI requests</span><span className="quota-count">{usage.available ? `${usage.used} / ${usage.limit}` : "– / 5"}</span></div>
+            <div className="quota-track"><span style={{ width: `${usagePercent}%` }} /></div>
+            <p>{usage.available ? formatQuotaReset(usage.resetsAt) : "Usage limit unavailable"}</p>
           </div>
           <div className="profile-row">
             <span className="avatar">{initials}</span>
@@ -41,7 +45,7 @@ export function AppShell({ active, children, userEmail }: { active: AppSection; 
       </aside>
       <main className="app-main">
         <div className="mobile-topbar"><Brand /><Link className="button button-small button-dark" href="/analyze"><Icon name="plus" size={15} /> New</Link></div>
-        <div className="demo-banner"><Icon name="shield" size={14} /> Gemini analysis is active on New analysis. Overview metrics and recent comparison examples are sample data.</div>
+        <div className="demo-banner"><Icon name="shield" size={14} />{usage.available ? " Gemini analysis is limited to five requests per account each UTC month. Overview comparisons are sample data." : " Run the monthly usage-limit migration in Supabase before submitting another AI analysis."}</div>
         <div className="app-content">{children}</div>
         <nav className="mobile-nav" aria-label="Workspace">
           {navigation.map((item) => <Link key={item.key} href={item.href} className={active === item.key ? "active" : undefined} aria-current={active === item.key ? "page" : undefined}><Icon name={item.icon} size={17} /><span>{item.label}</span></Link>)}

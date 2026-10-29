@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, type ChangeEvent } from "react";
 import { analyzeResumeAction, type AnalyzeResumeState } from "@/app/analyze/actions";
 import { Icon } from "@/components/icon";
 import { sampleJob, sampleResume } from "@/lib/demo-data";
@@ -19,6 +19,8 @@ export function AnalysisForm() {
   const [resume, setResume] = useState(sampleResume);
   const [job, setJob] = useState(sampleJob);
   const [hasEditedAfterResult, setHasEditedAfterResult] = useState(false);
+  const [uploadPending, setUploadPending] = useState(false);
+  const [uploadFeedback, setUploadFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [state, formAction, pending] = useActionState(analyzeResumeAction, initialAnalysisState);
 
   useEffect(() => {
@@ -35,7 +37,40 @@ export function AnalysisForm() {
     setCompanyName("");
     setResume(sampleResume);
     setJob(sampleJob);
+    setUploadFeedback(null);
     if (state.analysis) setHasEditedAfterResult(true);
+  }
+
+  async function uploadResume(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setUploadPending(true);
+    setUploadFeedback(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await fetch("/api/resume/parse", { method: "POST", body: formData });
+      const result: unknown = await response.json();
+      if (!response.ok || typeof result !== "object" || result === null || !("text" in result) || typeof result.text !== "string") {
+        const message = typeof result === "object" && result !== null && "error" in result && typeof result.error === "string"
+          ? result.error
+          : "We could not read this file. Try again or paste the resume text instead.";
+        throw new Error(message);
+      }
+
+      setResume(result.text);
+      if (state.analysis) setHasEditedAfterResult(true);
+      setUploadFeedback({ type: "success", message: `Loaded ${file.name}. Review the extracted text before analyzing.` });
+    } catch (error) {
+      setUploadFeedback({
+        type: "error",
+        message: error instanceof Error ? error.message : "We could not read this file. Try again or paste the resume text instead.",
+      });
+    } finally {
+      setUploadPending(false);
+    }
   }
 
   const analysis = state.analysis;
@@ -53,9 +88,25 @@ export function AnalysisForm() {
           <input id="company-name" name="companyName" type="text" value={companyName} onChange={(event) => editInput(setCompanyName, event.target.value)} maxLength={160} />
         </div>
         <div className="form-field">
-          <div className="field-heading"><label htmlFor="resume-text">Resume text</label><span>{resume.length.toLocaleString()} characters</span></div>
+          <div className="field-heading"><label htmlFor="resume-text">Resume</label><span>{resume.length.toLocaleString()} characters</span></div>
+          <div className="resume-upload">
+            <label className={`button button-outline resume-upload-button${uploadPending || pending ? " disabled" : ""}`} htmlFor="resume-file" aria-disabled={uploadPending || pending}>
+              {uploadPending ? "Reading resume…" : "Upload a file"}
+            </label>
+            <input
+              className="resume-file-input"
+              id="resume-file"
+              type="file"
+              accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+              onChange={uploadResume}
+              disabled={uploadPending || pending}
+              aria-describedby="resume-upload-hint"
+            />
+            <span id="resume-upload-hint">PDF, DOCX, or TXT · up to 4 MB</span>
+          </div>
+          {uploadFeedback && <p className={`upload-feedback ${uploadFeedback.type}`} role={uploadFeedback.type === "error" ? "alert" : "status"}>{uploadFeedback.message}</p>}
           <textarea id="resume-text" name="resumeText" value={resume} onChange={(event) => editInput(setResume, event.target.value)} minLength={40} maxLength={12000} required aria-describedby="resume-hint" />
-          <div className="field-hint" id="resume-hint"><span>Paste resume text. A text-only resume is enough for this step.</span><span>Max 12,000</span></div>
+          <div className="field-hint" id="resume-hint"><span>Upload a file or paste the text here. Review extracted text before analyzing.</span><span>Max 12,000</span></div>
         </div>
         <div className="form-field">
           <div className="field-heading"><label htmlFor="job-text">Job description</label><span>{job.length.toLocaleString()} characters</span></div>
@@ -63,18 +114,18 @@ export function AnalysisForm() {
           <div className="field-hint" id="job-hint"><span>Paste the specific role you are considering.</span><span>Max 12,000</span></div>
         </div>
         {hasActionError && !analysis && <p className="form-error" role="alert">{state.message}</p>}
-        <div className="form-actions"><p>Clicking Analyze sends both texts to Gemini and saves the report and inputs in your private history.</p><button className="button button-primary" type="submit" disabled={pending}>{pending ? "Analyzing your resume…" : "Analyze and save report"}<Icon name="arrow-right" size={15} /></button></div>
+        <div className="form-actions"><p>Clicking Analyze sends both texts to Gemini and saves the report and inputs in your private history.</p><button className="button button-primary" type="submit" disabled={pending || uploadPending}>{pending ? "Analyzing your resume…" : uploadPending ? "Reading resume…" : "Analyze and save report"}<Icon name="arrow-right" size={15} /></button></div>
       </form>
       <aside className="panel how-panel">
         <h2>How this step works</h2>
         <ol className="how-list">
-          <li><span>1</span>Paste a resume and the job description.</li>
-          <li><span>2</span>The server sends the text to Gemini. Your API key stays on the server.</li>
-          <li><span>3</span>The report and the text you submitted are saved to your Supabase history.</li>
+          <li><span>1</span>Upload a resume or paste its text, then add the job description.</li>
+          <li><span>2</span>Review the extracted text. The server sends it to Gemini; your API key stays on the server.</li>
+          <li><span>3</span>The report and submitted text are saved to your Supabase history. Uploaded files are not stored.</li>
         </ol>
-        <div className="privacy-note" style={{ marginTop: 17 }}><Icon name="shield" size={15} />Your text is sent to Google Gemini and saved in Supabase. Google may use content submitted through the free Gemini tier to improve its products. Use sample text instead of real personal information. This app does not yet enforce an account usage limit.</div>
-        <p className="quota-note">This version does not yet limit how many analyses an account can run. Keep it local until the usage-limit step is added.</p>
-        <button type="button" className="text-link" onClick={resetSample} style={{ marginTop: 15, background: "none", border: 0, padding: 0, cursor: "pointer" }}>Restore sample text</button>
+        <div className="privacy-note" style={{ marginTop: 17 }}><Icon name="shield" size={15} />Your text is sent to Google Gemini and saved in Supabase. Google may use content submitted through the free Gemini tier to improve its products. Use sample text instead of real personal information.</div>
+        <p className="quota-note">Your account gets five Gemini requests per UTC month. A request uses one slot when it starts, even if Gemini returns an error.</p>
+        <button type="button" className="text-link" onClick={resetSample} disabled={uploadPending || pending} style={{ marginTop: 15, background: "none", border: 0, padding: 0, cursor: "pointer" }}>Restore sample text</button>
       </aside>
     </div>
     {state.message && analysis && <p className={`save-feedback ${hasActionError ? "error" : "success"}`} role={hasActionError ? "alert" : "status"}>{state.message}</p>}

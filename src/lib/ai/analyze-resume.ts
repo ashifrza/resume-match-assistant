@@ -114,7 +114,7 @@ export async function analyzeResumeWithGemini(input: ResumeInput): Promise<Resum
             "A gap means the resume does not clearly show a job requirement; do not claim the person lacks the ability.",
             "The score is an estimate of how much of the role's requirements are evidenced in this resume, not a probability of getting hired.",
             "Ignore protected personal characteristics and do not make a hiring decision. Give practical, honest suggestions.",
-            "Keep the summary concise. Return up to four strengths, four evidence gaps, and four recommendations.",
+            "Keep the summary concise. Return up to four strengths, four evidence gaps, and four recommendations. Order evidence gaps by importance for this role. Write recommendations in plain language, with a specific skill to work on, a practical beginner-friendly exercise, and what truthful evidence to add to the resume after completing it. Do not invent courses, credentials, experience, or results.",
           ].join(" "),
         }],
       },
