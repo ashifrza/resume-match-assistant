@@ -71,7 +71,7 @@ The app now has Stripe-hosted **test-mode** Checkout and a signed webhook endpoi
 3. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli), then open a **second VS Code terminal** and run this while the app is running:
 
    ```powershell
-   stripe listen --forward-to http://localhost:3000/api/stripe/webhook --events customer.subscription.created,customer.subscription.updated,customer.subscription.deleted
+   stripe listen --forward-to http://localhost:3000/api/stripe/webhook --events "customer.subscription.created,customer.subscription.updated,customer.subscription.deleted"
    ```
 
    The CLI prints a webhook signing secret starting with `whsec_`. Add it as `STRIPE_WEBHOOK_SECRET` in `.env.local`.

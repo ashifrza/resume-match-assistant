@@ -125,7 +125,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Bill
         <ol>
           <li>Create a recurring test price in the Stripe Dashboard while test mode is on. Copy its <code>price_...</code> ID; the amount is only for testing.</li>
           <li>Add <code>STRIPE_SECRET_KEY</code> (starts with <code>sk_test_</code>) and <code>STRIPE_PRICE_ID</code> to your ignored <code>.env.local</code> file.</li>
-          <li>In a second VS Code terminal, run <code>stripe listen --forward-to http://localhost:3000/api/stripe/webhook --events customer.subscription.created,customer.subscription.updated,customer.subscription.deleted</code>. Copy the printed <code>whsec_...</code> value to <code>STRIPE_WEBHOOK_SECRET</code>.</li>
+          <li>In a second VS Code terminal, run <code>stripe listen --forward-to http://localhost:3000/api/stripe/webhook --events "customer.subscription.created,customer.subscription.updated,customer.subscription.deleted"</code>. Copy the printed <code>whsec_...</code> value to <code>STRIPE_WEBHOOK_SECRET</code>.</li>
           <li>Add your Supabase server-only secret key as <code>SUPABASE_SECRET_KEY</code> (starts with <code>sb_secret_</code>). Never add <code>NEXT_PUBLIC_</code> to this variable.</li>
           <li>Restart <code>npm run dev</code> after saving <code>.env.local</code>. The test button appears when all four values are present.</li>
         </ol>
