@@ -86,6 +86,14 @@ Free accounts get five Gemini analyses per UTC month. An active or trialing Pro 
 
 Run `supabase/migrations/20261204000000_add_plan_aware_analysis_quota.sql` in **Supabase Dashboard → SQL Editor → New query**. This updates the quota functions and allows the usage counter to hold up to 50. Refresh `/billing`; an active Pro test subscription should show `0 of 50 used`. If the migration has not been run, existing quota functions continue to enforce five requests.
 
+## Step 11: Manage a test subscription
+
+An account with a Stripe test subscription can open **Manage subscription** on `/billing`. This creates a Stripe-hosted customer portal session for that account's stored Stripe customer; the portal can update payment methods or cancel the test subscription. Enable the customer portal in the Stripe Dashboard while test mode is on before using the button. Subscription status and quota change only after Stripe sends the signed webhook event.
+
+## Step 12: Delete saved comparisons
+
+The History page lets a signed-in user delete one of their own saved comparisons after a browser confirmation. The action checks the authenticated account and relies on the existing row-level security delete policy; it removes the report, resume text, and job description. Deletion does not refund a Gemini request. No database migration is needed because the initial analysis migration already grants delete access only to authenticated users and restricts rows to their owner.
+
 ## Routes
 
 - `/` introduces the product.
@@ -95,7 +103,7 @@ Run `supabase/migrations/20261204000000_add_plan_aware_analysis_quota.sql` in **
 
 ## Current limits
 
-Authentication flows are implemented, and local Supabase project values are in `.env.local`. The analysis, monthly-quota, subscription-foundation, and plan-aware-quota migrations must be run in the Supabase SQL Editor. Saved analysis records and history use Supabase, while dashboard comparison examples remain fictional. The Gemini call requires an API key in `.env.local`. Resume upload supports text-based PDF, DOCX, and TXT files; scanned-PDF OCR is not included. Free accounts have a five-request monthly quota; active Pro test subscriptions have a 50-request monthly quota. Stripe Checkout and webhook synchronization work in test mode only; live payments and subscription management are not implemented.
+Authentication flows are implemented, and local Supabase project values are in `.env.local`. The analysis, monthly-quota, subscription-foundation, and plan-aware-quota migrations must be run in the Supabase SQL Editor. Saved analysis records and history use Supabase, while dashboard comparison examples remain fictional. The Gemini call requires an API key in `.env.local`. Resume upload supports text-based PDF, DOCX, and TXT files; scanned-PDF OCR is not included. Free accounts have a five-request monthly quota; active Pro test subscriptions have a 50-request monthly quota. Stripe Checkout, webhook synchronization, and customer portal sessions work in test mode only; live payments are not implemented.
 
 ## Stack
 

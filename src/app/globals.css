@@ -1562,6 +1562,44 @@ textarea:focus-visible {
   font-size: 9px;
 }
 
+.history-delete-form {
+  margin: 0;
+}
+
+.history-delete-button {
+  min-height: 34px;
+  padding-inline: 11px;
+  color: #8d423a;
+  border-color: #ead7d3;
+  font-size: 11px;
+}
+
+.history-delete-button:hover {
+  color: #782e27;
+  border-color: #d9aaa3;
+  background: #fff8f6;
+}
+
+.history-delete-message {
+  margin: 0 17px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+.history-delete-message.success {
+  color: #28634f;
+  border-color: #d5e8dc;
+  background: #f2f8f3;
+}
+
+.history-delete-message.error {
+  color: #8d423a;
+  border-color: #efd4ce;
+  background: #fff8f6;
+}
+
 .history-empty-state {
   padding: 28px 18px;
   color: #7b8881;
