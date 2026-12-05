@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 
-export const MONTHLY_ANALYSIS_LIMIT = 5;
+export const FREE_MONTHLY_ANALYSIS_LIMIT = 5;
+export const PRO_MONTHLY_ANALYSIS_LIMIT = 50;
 
 export type AnalysisUsage = {
   used: number;
@@ -11,7 +12,7 @@ export type AnalysisUsage = {
 
 const unavailableUsage: AnalysisUsage = {
   used: 0,
-  limit: MONTHLY_ANALYSIS_LIMIT,
+  limit: FREE_MONTHLY_ANALYSIS_LIMIT,
   resetsAt: null,
   available: false,
 };

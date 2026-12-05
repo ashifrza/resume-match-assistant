@@ -77,7 +77,12 @@ export async function requestPasswordResetAction(formData: FormData) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${getAppUrl()}/auth/confirm?next=${encodeURIComponent("/reset-password")}`,
   });
-  if (error) redirect("/forgot-password?error=request");
+  if (error) {
+    if (process.env.NODE_ENV !== "production") {
+      console.error("Supabase password reset request failed:", error.message, error.status, error.code);
+    }
+    redirect("/forgot-password?error=request");
+  }
 
   redirect("/forgot-password?message=sent");
 }

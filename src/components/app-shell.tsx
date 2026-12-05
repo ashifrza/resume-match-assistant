@@ -45,7 +45,7 @@ export async function AppShell({ active, children, userEmail }: { active: AppSec
       </aside>
       <main className="app-main">
         <div className="mobile-topbar"><Brand /><Link className="button button-small button-dark" href="/analyze"><Icon name="plus" size={15} /> New</Link></div>
-        <div className="demo-banner"><Icon name="shield" size={14} />{usage.available ? " Gemini analysis is limited to five requests per account each UTC month. Overview comparisons are sample data." : " Run the monthly usage-limit migration in Supabase before submitting another AI analysis."}</div>
+        <div className="demo-banner"><Icon name="shield" size={14} />{usage.available ? ` Gemini analysis is limited to ${usage.limit} requests per account each UTC month. Overview comparisons are sample data.` : " Run the monthly usage-limit migration in Supabase before submitting another AI analysis."}</div>
         <div className="app-content">{children}</div>
         <nav className="mobile-nav" aria-label="Workspace">
           {navigation.map((item) => <Link key={item.key} href={item.href} className={active === item.key ? "active" : undefined} aria-current={active === item.key ? "page" : undefined}><Icon name={item.icon} size={17} /><span>{item.label}</span></Link>)}

@@ -44,7 +44,7 @@ The Gemini free tier has usage limits, and Google may use content submitted thro
 
 ## Step 6: Enforce an account usage limit
 
-The app allows five Gemini requests per signed-in account per UTC calendar month. Before calling Gemini, the server asks Supabase to reserve one request slot. The database performs this reservation atomically, so two parallel requests cannot both claim the last slot. Failed Gemini requests still count because the provider may have received or processed them. This quota limits this app's requests; it does not change the separate limits on your Google AI Studio project.
+The Free plan allows five Gemini requests per signed-in account per UTC calendar month. Before calling Gemini, the server asks Supabase to reserve one request slot. The database performs this reservation atomically, so two parallel requests cannot both claim the last slot. Failed Gemini requests still count because the provider may have received or processed them. This quota limits this app's requests; it does not change the separate limits on your Google AI Studio project.
 
 Run `supabase/migrations/20261028000000_add_monthly_analysis_quota.sql` in **Supabase Dashboard → SQL Editor → New query**, the same way as the previous migration. The app will then show current usage in the sidebar and dashboard, block a sixth request, and show the reset date. If the migration has not been run, AI requests fail closed rather than bypassing the limit.
 
@@ -58,7 +58,7 @@ The `/billing` page shows the active five-request Free allowance. Run `supabase/
 
 ## Step 9: Try Stripe subscriptions safely
 
-The app now has Stripe-hosted **test-mode** Checkout and a signed webhook endpoint. It refuses live Stripe secret keys. A test checkout does not charge real money and does not increase the app's five-request Gemini limit. Stripe's webhook updates subscription status; returning to the app after Checkout does not itself prove payment succeeded.
+The app now has Stripe-hosted **test-mode** Checkout and a signed webhook endpoint. It refuses live Stripe secret keys. A test checkout does not charge real money. At this step, the app still uses the Free plan's five-request quota. Stripe's webhook updates subscription status; returning to the app after Checkout does not itself prove payment succeeded.
 
 1. In the [Stripe Dashboard](https://dashboard.stripe.com), turn on **test mode**. Create a product such as `Matchwise Pro (Test)` with a recurring price. You choose the test amount; copy its `price_...` ID.
 2. In `.env.local`, add the test secret key from Stripe (starts with `sk_test_`) and the Price ID:
@@ -78,7 +78,13 @@ The app now has Stripe-hosted **test-mode** Checkout and a signed webhook endpoi
 4. In Supabase Project Settings → API Keys, copy the server-side secret key (starts with `sb_secret_`) into `.env.local` as `SUPABASE_SECRET_KEY`. It bypasses row-level security, so never prefix it with `NEXT_PUBLIC_`, expose it in browser code, or commit it. Supabase is moving from the older `service_role` key to secret keys.
 5. Restart the Next.js dev server. On `/billing`, **Start test checkout** appears when the configuration is complete. Use Stripe's [test card](https://docs.stripe.com/testing#cards) `4242 4242 4242 4242`, any future expiry, and any CVC to simulate a successful payment.
 
-To repeat the exercise, cancel the test subscription from the Stripe Dashboard while test mode is on. Paid entitlements, plan-based request limits, live payments, and the customer portal are not implemented.
+To repeat the exercise, cancel the test subscription from the Stripe Dashboard while test mode is on. Live payments and the customer portal are not implemented.
+
+## Step 10: Apply plan-based AI limits
+
+Free accounts get five Gemini analyses per UTC month. An active or trialing Pro test subscription gets 50. The database checks the subscription status and period end on every usage read and atomic reservation; the Checkout return page alone does not grant Pro usage.
+
+Run `supabase/migrations/20261204000000_add_plan_aware_analysis_quota.sql` in **Supabase Dashboard → SQL Editor → New query**. This updates the quota functions and allows the usage counter to hold up to 50. Refresh `/billing`; an active Pro test subscription should show `0 of 50 used`. If the migration has not been run, existing quota functions continue to enforce five requests.
 
 ## Routes
 
@@ -89,7 +95,7 @@ To repeat the exercise, cancel the test subscription from the Stripe Dashboard w
 
 ## Current limits
 
-Authentication flows are implemented, and local Supabase project values are in `.env.local`. The analysis, monthly-quota, and subscription-foundation migrations must be run in the Supabase SQL Editor. Saved analysis records and history use Supabase, while dashboard comparison examples remain fictional. The Gemini call requires an API key in `.env.local`. Resume upload supports text-based PDF, DOCX, and TXT files; scanned-PDF OCR is not included. The monthly free quota is enforced. Stripe Checkout and webhook synchronization work in test mode only; paid entitlements, live payments, plan-based limits, and subscription management are not implemented.
+Authentication flows are implemented, and local Supabase project values are in `.env.local`. The analysis, monthly-quota, subscription-foundation, and plan-aware-quota migrations must be run in the Supabase SQL Editor. Saved analysis records and history use Supabase, while dashboard comparison examples remain fictional. The Gemini call requires an API key in `.env.local`. Resume upload supports text-based PDF, DOCX, and TXT files; scanned-PDF OCR is not included. Free accounts have a five-request monthly quota; active Pro test subscriptions have a 50-request monthly quota. Stripe Checkout and webhook synchronization work in test mode only; live payments and subscription management are not implemented.
 
 ## Stack
 

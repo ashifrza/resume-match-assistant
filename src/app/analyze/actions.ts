@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { analyzeResumeWithGemini, type ResumeAnalysis } from "@/lib/ai/analyze-resume";
 import { createClient } from "@/lib/supabase/server";
-import { MONTHLY_ANALYSIS_LIMIT } from "@/lib/usage/analysis-quota";
+import { FREE_MONTHLY_ANALYSIS_LIMIT } from "@/lib/usage/analysis-quota";
 
 export type AnalyzeResumeState = {
   status: "idle" | "success" | "error";
@@ -125,12 +125,15 @@ export async function analyzeResumeAction(
     revalidatePath("/dashboard");
 
     if (!quota.allowed) {
+      const quotaLimit = typeof quota.quota_limit === "number" && quota.quota_limit > 0
+        ? quota.quota_limit
+        : FREE_MONTHLY_ANALYSIS_LIMIT;
       const resetDate = typeof quota.resets_at === "string"
         ? new Date(quota.resets_at).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })
         : "the start of next month";
       return {
         status: "error",
-        message: `You have used all ${MONTHLY_ANALYSIS_LIMIT} Gemini requests for this month. Your limit resets ${resetDate}.`,
+        message: `You have used all ${quotaLimit} Gemini requests for this month. Your limit resets ${resetDate}.`,
         analysis: null,
         saved: false,
         resultFor: null,

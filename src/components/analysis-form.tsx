@@ -13,7 +13,7 @@ const initialAnalysisState: AnalyzeResumeState = {
   resultFor: null,
 };
 
-export function AnalysisForm() {
+export function AnalysisForm({ monthlyLimit }: { monthlyLimit: number }) {
   const [roleTitle, setRoleTitle] = useState("Product Analyst");
   const [companyName, setCompanyName] = useState("");
   const [resume, setResume] = useState(sampleResume);
@@ -124,7 +124,7 @@ export function AnalysisForm() {
           <li><span>3</span>The report and submitted text are saved to your Supabase history. Uploaded files are not stored.</li>
         </ol>
         <div className="privacy-note" style={{ marginTop: 17 }}><Icon name="shield" size={15} />Your text is sent to Google Gemini and saved in Supabase. Google may use content submitted through the free Gemini tier to improve its products. Use sample text instead of real personal information.</div>
-        <p className="quota-note">Your account gets five Gemini requests per UTC month. A request uses one slot when it starts, even if Gemini returns an error.</p>
+        <p className="quota-note">Your account gets {monthlyLimit} Gemini requests per UTC month. A request uses one slot when it starts, even if Gemini returns an error.</p>
         <button type="button" className="text-link" onClick={resetSample} disabled={uploadPending || pending} style={{ marginTop: 15, background: "none", border: 0, padding: 0, cursor: "pointer" }}>Restore sample text</button>
       </aside>
     </div>
