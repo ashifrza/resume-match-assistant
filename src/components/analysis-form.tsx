@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState, type ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
 import { analyzeResumeAction, type AnalyzeResumeState } from "@/app/analyze/actions";
 import { Icon } from "@/components/icon";
 import { sampleJob, sampleResume } from "@/lib/demo-data";
@@ -14,6 +15,7 @@ const initialAnalysisState: AnalyzeResumeState = {
 };
 
 export function AnalysisForm({ monthlyLimit }: { monthlyLimit: number }) {
+  const router = useRouter();
   const [roleTitle, setRoleTitle] = useState("Product Analyst");
   const [companyName, setCompanyName] = useState("");
   const [resume, setResume] = useState(sampleResume);
@@ -62,7 +64,14 @@ export function AnalysisForm({ monthlyLimit }: { monthlyLimit: number }) {
 
       setResume(result.text);
       if (state.analysis) setHasEditedAfterResult(true);
-      setUploadFeedback({ type: "success", message: `Loaded ${file.name}. Review the extracted text before analyzing.` });
+      const usedOcr = "usedOcr" in result && result.usedOcr === true;
+      setUploadFeedback({
+        type: "success",
+        message: usedOcr
+          ? `Loaded ${file.name} with Gemini OCR. OCR used one monthly request; analyzing uses another. Review the text carefully.`
+          : `Loaded ${file.name}. Review the extracted text before analyzing.`,
+      });
+      if (usedOcr) router.refresh();
     } catch (error) {
       setUploadFeedback({
         type: "error",
@@ -102,7 +111,7 @@ export function AnalysisForm({ monthlyLimit }: { monthlyLimit: number }) {
               disabled={uploadPending || pending}
               aria-describedby="resume-upload-hint"
             />
-            <span id="resume-upload-hint">PDF, DOCX, or TXT · up to 4 MB</span>
+            <span id="resume-upload-hint">PDF, DOCX, or TXT · up to 4 MB. Scanned PDF OCR uses one monthly request.</span>
           </div>
           {uploadFeedback && <p className={`upload-feedback ${uploadFeedback.type}`} role={uploadFeedback.type === "error" ? "alert" : "status"}>{uploadFeedback.message}</p>}
           <textarea id="resume-text" name="resumeText" value={resume} onChange={(event) => editInput(setResume, event.target.value)} minLength={40} maxLength={12000} required aria-describedby="resume-hint" />
@@ -120,10 +129,10 @@ export function AnalysisForm({ monthlyLimit }: { monthlyLimit: number }) {
         <h2>How this step works</h2>
         <ol className="how-list">
           <li><span>1</span>Upload a resume or paste its text, then add the job description.</li>
-          <li><span>2</span>Review the extracted text. The server sends it to Gemini; your API key stays on the server.</li>
+          <li><span>2</span>Review the extracted text. Scanned PDFs are sent to Gemini for OCR; the original upload is not stored by the app.</li>
           <li><span>3</span>The report and submitted text are saved to your Supabase history. Uploaded files are not stored.</li>
         </ol>
-        <div className="privacy-note" style={{ marginTop: 17 }}><Icon name="shield" size={15} />Your text is sent to Google Gemini and saved in Supabase. Google may use content submitted through the free Gemini tier to improve its products. Use sample text instead of real personal information.</div>
+        <div className="privacy-note" style={{ marginTop: 17 }}><Icon name="shield" size={15} />Submitted text is sent to Google Gemini and saved in Supabase. Scanned PDFs are sent to Gemini for OCR when uploaded. Google may use content submitted through the free Gemini tier to improve its products. Use sample text instead of real personal information.</div>
         <p className="quota-note">Your account gets {monthlyLimit} Gemini requests per UTC month. A request uses one slot when it starts, even if Gemini returns an error.</p>
         <button type="button" className="text-link" onClick={resetSample} disabled={uploadPending || pending} style={{ marginTop: 15, background: "none", border: 0, padding: 0, cursor: "pointer" }}>Restore sample text</button>
       </aside>

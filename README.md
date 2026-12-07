@@ -50,7 +50,7 @@ Run `supabase/migrations/20261028000000_add_monthly_analysis_quota.sql` in **Sup
 
 ## Step 7: Upload a resume file
 
-On `/analyze`, choose a text-based PDF, DOCX, or TXT file up to 4 MB. The server extracts the text and puts it in the existing editable resume field; review it before submitting. PDFs are limited to 10 pages and extracted resumes to 12,000 characters. The original file is parsed in memory and is not stored. Scanned PDFs without selectable text need OCR, which this version does not include.
+On `/analyze`, choose a PDF, DOCX, or TXT file up to 4 MB. The server extracts the text and puts it in the existing editable resume field; review it before submitting. PDFs are limited to 10 pages and extracted resumes to 12,000 characters. Scanned PDFs with too little selectable text use Gemini OCR. The PDF is sent to Gemini for transcription, and the OCR call uses one monthly request; running the resume comparison uses another. The original file is parsed in memory and is not stored by the app.
 
 ## Step 8: Prepare plans and billing
 
@@ -94,6 +94,10 @@ An account with a Stripe test subscription can open **Manage subscription** on `
 
 The History page lets a signed-in user delete one of their own saved comparisons after a browser confirmation. The action checks the authenticated account and relies on the existing row-level security delete policy; it removes the report, resume text, and job description. Deletion does not refund a Gemini request. No database migration is needed because the initial analysis migration already grants delete access only to authenticated users and restricts rows to their owner.
 
+## Step 13: Extract text from scanned PDFs
+
+If a PDF has fewer than 40 selectable text characters, the upload route sends the PDF to Gemini for text extraction. The server reserves one slot using the same atomic monthly quota before making that call, and failed OCR calls still count. The extracted text is returned for the user to review; the separate Analyze action consumes another slot. OCR requires `GEMINI_API_KEY` and uses the configured `GEMINI_MODEL`. No database migration is needed.
+
 ## Routes
 
 - `/` introduces the product.
@@ -103,7 +107,7 @@ The History page lets a signed-in user delete one of their own saved comparisons
 
 ## Current limits
 
-Authentication flows are implemented, and local Supabase project values are in `.env.local`. The analysis, monthly-quota, subscription-foundation, and plan-aware-quota migrations must be run in the Supabase SQL Editor. Saved analysis records and history use Supabase, while dashboard comparison examples remain fictional. The Gemini call requires an API key in `.env.local`. Resume upload supports text-based PDF, DOCX, and TXT files; scanned-PDF OCR is not included. Free accounts have a five-request monthly quota; active Pro test subscriptions have a 50-request monthly quota. Stripe Checkout, webhook synchronization, and customer portal sessions work in test mode only; live payments are not implemented.
+Authentication flows are implemented, and local Supabase project values are in `.env.local`. The analysis, monthly-quota, subscription-foundation, and plan-aware-quota migrations must be run in the Supabase SQL Editor. Saved analysis records and history use Supabase, while dashboard comparison examples remain fictional. The Gemini call requires an API key in `.env.local`. Resume upload supports PDF, DOCX, and TXT files up to 4 MB; PDFs are limited to 10 pages, with Gemini OCR for scans. Free accounts have a five-request monthly quota; active Pro test subscriptions have a 50-request monthly quota. Stripe Checkout, webhook synchronization, and customer portal sessions work in test mode only; live payments are not implemented.
 
 ## Stack
 
