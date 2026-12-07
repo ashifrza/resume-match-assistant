@@ -78,7 +78,7 @@ The app now has Stripe-hosted **test-mode** Checkout and a signed webhook endpoi
 4. In Supabase Project Settings → API Keys, copy the server-side secret key (starts with `sb_secret_`) into `.env.local` as `SUPABASE_SECRET_KEY`. It bypasses row-level security, so never prefix it with `NEXT_PUBLIC_`, expose it in browser code, or commit it. Supabase is moving from the older `service_role` key to secret keys.
 5. Restart the Next.js dev server. On `/billing`, **Start test checkout** appears when the configuration is complete. Use Stripe's [test card](https://docs.stripe.com/testing#cards) `4242 4242 4242 4242`, any future expiry, and any CVC to simulate a successful payment.
 
-To repeat the exercise, cancel the test subscription from the Stripe Dashboard while test mode is on. Live payments and the customer portal are not implemented.
+To repeat the exercise, cancel the test subscription from the Stripe Dashboard while test mode is on. Live payments are not implemented.
 
 ## Step 10: Apply plan-based AI limits
 
@@ -98,6 +98,14 @@ The History page lets a signed-in user delete one of their own saved comparisons
 
 If a PDF has fewer than 40 selectable text characters, the upload route sends the PDF to Gemini for text extraction. The server reserves one slot using the same atomic monthly quota before making that call, and failed OCR calls still count. The extracted text is returned for the user to review; the separate Analyze action consumes another slot. OCR requires `GEMINI_API_KEY` and uses the configured `GEMINI_MODEL`. No database migration is needed.
 
+## Step 14: Personalize the dashboard
+
+The Overview page now reads the signed-in user's saved comparisons from Supabase and shows the total count, recent reports, latest match score and report insight. Monthly AI usage comes from the existing quota function. Row-level security keeps each account's reports private. No database migration is needed.
+
+## Step 15: Export a report as PDF
+
+An AI report can be saved as a PDF from its report page. Choose **Save as PDF**, then select **Save as PDF** as the browser's print destination. The print layout hides workspace navigation and formats the report for A4 paper. Drafts without an AI score do not show the export button.
+
 ## Routes
 
 - `/` introduces the product.
@@ -107,7 +115,7 @@ If a PDF has fewer than 40 selectable text characters, the upload route sends th
 
 ## Current limits
 
-Authentication flows are implemented, and local Supabase project values are in `.env.local`. The analysis, monthly-quota, subscription-foundation, and plan-aware-quota migrations must be run in the Supabase SQL Editor. Saved analysis records and history use Supabase, while dashboard comparison examples remain fictional. The Gemini call requires an API key in `.env.local`. Resume upload supports PDF, DOCX, and TXT files up to 4 MB; PDFs are limited to 10 pages, with Gemini OCR for scans. Free accounts have a five-request monthly quota; active Pro test subscriptions have a 50-request monthly quota. Stripe Checkout, webhook synchronization, and customer portal sessions work in test mode only; live payments are not implemented.
+Authentication flows are implemented, and local Supabase project values are in `.env.local`. The analysis, monthly-quota, subscription-foundation, and plan-aware-quota migrations must be run in the Supabase SQL Editor. Saved analysis records, History, and the personalized dashboard use Supabase. The Gemini call requires an API key in `.env.local`. Resume upload supports PDF, DOCX, and TXT files up to 4 MB; PDFs are limited to 10 pages, with Gemini OCR for scans. Free accounts have a five-request monthly quota; active Pro test subscriptions have a 50-request monthly quota. Stripe Checkout, webhook synchronization, and customer portal sessions work in test mode only; live payments are not implemented.
 
 ## Stack
 

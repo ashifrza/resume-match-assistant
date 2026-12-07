@@ -1,18 +1,43 @@
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/icon";
-import { sampleHistory, sampleResult } from "@/lib/demo-data";
 import { requireUser } from "@/lib/auth/require-user";
 import { formatQuotaReset, getAnalysisUsage } from "@/lib/usage/analysis-quota";
+import { createClient } from "@/lib/supabase/server";
+
+type DashboardAnalysisRow = {
+  id: string;
+  role_title: string;
+  company_name: string | null;
+  created_at: string;
+  match_score: number | null;
+  summary: string | null;
+};
 
 export default async function DashboardPage() {
   const user = await requireUser("/dashboard");
-  const usage = await getAnalysisUsage();
+  const supabase = await createClient();
+  const [usage, analysesResult] = await Promise.all([
+    getAnalysisUsage(),
+    supabase
+      .from("resume_analyses")
+      .select("id, role_title, company_name, created_at, match_score, summary", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .limit(3),
+  ]);
+  const analyses = (analysesResult.data ?? []) as DashboardAnalysisRow[];
+  const totalAnalyses = analysesResult.count ?? 0;
+  const latestReport = analyses.find((item) => item.match_score !== null) ?? null;
   const usagePercent = usage.available ? Math.min(100, (usage.used / usage.limit) * 100) : 0;
+
+  if (analysesResult.error && process.env.NODE_ENV !== "production") {
+    console.error("Could not load dashboard comparisons:", analysesResult.error.message, analysesResult.error.code);
+  }
+
   return (
     <AppShell active="dashboard" userEmail={user.email}>
       <header className="page-heading">
-        <div><div className="breadcrumb">Workspace / Overview</div><h1>Your job search, at a glance.</h1><p>A sample workspace to show how Resume Match Assistant will work.</p></div>
+        <div><div className="breadcrumb">Workspace / Overview</div><h1>Your job search, at a glance.</h1><p>Your saved comparisons and monthly AI usage, all in one place.</p></div>
         <Link className="button button-primary" href="/analyze"><Icon name="plus" size={16} /> Start an analysis</Link>
       </header>
       <section className="usage-card" aria-label="Monthly Gemini request limit">
@@ -20,16 +45,23 @@ export default async function DashboardPage() {
         <div className="usage-meter"><div className="usage-meter-top"><span>Gemini requests</span><span>{usage.available ? `${usage.used} of ${usage.limit} used` : "Usage unavailable"}</span></div><div className="quota-track"><span style={{ width: `${usagePercent}%` }} /></div><p className="usage-reset">{usage.available ? formatQuotaReset(usage.resetsAt) : "Run the usage-limit migration in Supabase."}</p></div>
         <Link className="button button-outline" href="/history">View history <Icon name="arrow-right" size={14} /></Link>
       </section>
+      <section className="dashboard-stats" aria-label="Your comparison activity">
+        <article className="panel dashboard-stat"><span>Saved comparisons</span><strong>{analysesResult.error ? "—" : totalAnalyses}</strong><small>In your private history</small></article>
+        <article className="panel dashboard-stat"><span>Latest match score</span><strong>{latestReport?.match_score === null || !latestReport ? "—" : `${latestReport.match_score}%`}</strong><small>{latestReport ? latestReport.role_title : "Run an analysis to see a score"}</small></article>
+        <article className="panel dashboard-stat"><span>Current plan</span><strong>{usage.available ? `${usage.limit} / month` : "Unavailable"}</strong><small>Gemini requests this UTC month</small></article>
+      </section>
       <div className="dashboard-grid">
         <section className="panel">
           <div className="panel-header"><h2>Recent comparisons</h2><Link href="/history">See all</Link></div>
-          <div className="report-list">
-            {sampleHistory.slice(0, 3).map((item, index) => <div className="report-row" key={item.role}>
-              <span className="report-icon"><Icon name={index === 1 ? "briefcase" : "file"} size={16} /></span>
-              <span className="report-main"><strong>{item.role}</strong><span>{item.company} · {item.date}</span></span>
-              <span className={`report-status ${item.status === "partial" ? "partial" : ""}`}>{item.match}</span>
-            </div>)}
-          </div>
+          {analysesResult.error ? <div className="history-empty-state" role="alert">Your comparisons could not load. Check the database migration, then refresh this page.</div> : analyses.length === 0 ? (
+            <div className="history-empty-state">No saved comparisons yet. Start an analysis to build your private history.</div>
+          ) : <div className="report-list">
+            {analyses.map((item) => <Link className="report-row dashboard-report-row" href={`/reports/${item.id}`} key={item.id}>
+              <span className="report-icon"><Icon name="briefcase" size={16} /></span>
+              <span className="report-main"><strong>{item.role_title}</strong><span>{item.company_name || "No company"} · {new Date(item.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</span></span>
+              <span className={`report-status ${item.match_score === null ? "partial" : ""}`}>{item.match_score === null ? "Draft" : `${item.match_score}% match`}</span>
+            </Link>)}
+          </div>}
         </section>
         <section className="panel tips-panel">
           <div className="panel-header"><h2>Make the feedback useful</h2></div>
@@ -39,8 +71,10 @@ export default async function DashboardPage() {
         </section>
       </div>
       <section className="panel result-section">
-        <div className="panel-header"><h2>Sample insight</h2><span className="sample-chip">FICTIONAL EXAMPLE</span></div>
-        <div className="report-list"><div className="report-row"><span className="report-icon"><Icon name="sparkles" size={16} /></span><span className="report-main"><strong>{sampleResult.title}</strong><span>{sampleResult.summary}</span></span><Link className="button button-small button-outline" href="/analyze">Try the flow</Link></div></div>
+        <div className="panel-header"><h2>Latest report insight</h2>{latestReport && <Link href={`/reports/${latestReport.id}`}>Open report</Link>}</div>
+        {analysesResult.error ? <div className="history-empty-state">Your latest report is unavailable right now.</div> : latestReport ? (
+          <div className="dashboard-insight"><span className="report-icon"><Icon name="sparkles" size={16} /></span><div><strong>{latestReport.role_title}{latestReport.company_name ? ` · ${latestReport.company_name}` : ""}</strong><p>{latestReport.summary || "Open the report to review its evidence and recommendations."}</p></div><span className="report-status">{latestReport.match_score}% match</span></div>
+        ) : <div className="history-empty-state">Your saved reports will appear here after you run your first comparison.</div>}
       </section>
     </AppShell>
   );

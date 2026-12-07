@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/icon";
+import { PrintReportButton } from "@/components/print-report-button";
 import { requireUser } from "@/lib/auth/require-user";
 import type { EvidencePoint } from "@/lib/ai/analyze-resume";
 import { createClient } from "@/lib/supabase/server";
@@ -154,6 +155,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             </p>
           </div>
           <div className="report-actions">
+            {report.match_score !== null && <PrintReportButton />}
             <Link className="button button-outline" href="/history">Back to history</Link>
             <Link className="button button-primary" href="/analyze"><Icon name="plus" size={15} /> New analysis</Link>
           </div>
