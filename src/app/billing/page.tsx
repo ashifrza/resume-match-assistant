@@ -19,16 +19,17 @@ const activeStatuses = new Set(["active", "trialing"]);
 type BillingSearchParams = Promise<{ checkout?: string | string[]; portal?: string | string[] }>;
 
 export default async function BillingPage({ searchParams }: { searchParams: BillingSearchParams }) {
-  const user = await requireUser("/billing");
-  const params = await searchParams;
-  const supabase = await createClient();
-  const [usage, subscriptionResult] = await Promise.all([
+  const [user, params, usage, subscriptionResult] = await Promise.all([
+    requireUser("/billing"),
+    searchParams,
     getAnalysisUsage(),
-    supabase
-      .from("account_subscriptions")
-      .select("plan_key, status, current_period_ends_at, cancel_at_period_end, provider_customer_id, provider_subscription_id")
-      .eq("user_id", user.id)
-      .maybeSingle(),
+    (async () => {
+      const supabase = await createClient();
+      return supabase
+        .from("account_subscriptions")
+        .select("plan_key, status, current_period_ends_at, cancel_at_period_end, provider_customer_id, provider_subscription_id")
+        .maybeSingle();
+    })(),
   ]);
 
   const subscription = subscriptionResult.data as SubscriptionRecord | null;
@@ -74,7 +75,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Bill
   }
 
   return (
-    <AppShell active="billing" userEmail={user.email}>
+    <AppShell active="billing" userEmail={user.email} usage={usage}>
       <header className="page-heading billing-heading">
         <div>
           <div className="breadcrumb">Workspace / Plan &amp; billing</div>

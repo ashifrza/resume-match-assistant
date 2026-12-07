@@ -6,6 +6,7 @@ import { PrintReportButton } from "@/components/print-report-button";
 import { requireUser } from "@/lib/auth/require-user";
 import type { EvidencePoint } from "@/lib/ai/analyze-resume";
 import { createClient } from "@/lib/supabase/server";
+import { getAnalysisUsage } from "@/lib/usage/analysis-quota";
 
 type SavedReport = {
   id: string;
@@ -111,20 +112,26 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
 
-  const user = await requireUser(`/reports/${id}`);
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("resume_analyses")
-    .select("id, role_title, company_name, created_at, match_score, summary, strengths, skill_gaps, recommendations")
-    .eq("id", id)
-    .maybeSingle();
+  const [user, usage, reportResult] = await Promise.all([
+    requireUser(`/reports/${id}`),
+    getAnalysisUsage(),
+    (async () => {
+      const supabase = await createClient();
+      return supabase
+        .from("resume_analyses")
+        .select("id, role_title, company_name, created_at, match_score, summary, strengths, skill_gaps, recommendations")
+        .eq("id", id)
+        .maybeSingle();
+    })(),
+  ]);
+  const { data, error } = reportResult;
 
   if (error) {
     if (process.env.NODE_ENV !== "production") {
       console.error("Could not load saved report:", error.message, error.code);
     }
     return (
-      <AppShell active="history" userEmail={user.email}>
+      <AppShell active="history" userEmail={user.email} usage={usage}>
         <div className="panel history-empty-state" role="alert">
           This report could not be loaded. Return to History and try again.
         </div>
@@ -144,7 +151,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const scoreMessage = getScoreMessage(score);
 
   return (
-    <AppShell active="history" userEmail={user.email}>
+    <AppShell active="history" userEmail={user.email} usage={usage}>
       <div className="report-page">
         <header className="page-heading report-heading">
           <div>

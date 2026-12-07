@@ -15,15 +15,17 @@ type DashboardAnalysisRow = {
 };
 
 export default async function DashboardPage() {
-  const user = await requireUser("/dashboard");
-  const supabase = await createClient();
-  const [usage, analysesResult] = await Promise.all([
+  const [user, usage, analysesResult] = await Promise.all([
+    requireUser("/dashboard"),
     getAnalysisUsage(),
-    supabase
-      .from("resume_analyses")
-      .select("id, role_title, company_name, created_at, match_score, summary", { count: "exact" })
-      .order("created_at", { ascending: false })
-      .limit(3),
+    (async () => {
+      const supabase = await createClient();
+      return supabase
+        .from("resume_analyses")
+        .select("id, role_title, company_name, created_at, match_score, summary", { count: "exact" })
+        .order("created_at", { ascending: false })
+        .limit(3);
+    })(),
   ]);
   const analyses = (analysesResult.data ?? []) as DashboardAnalysisRow[];
   const totalAnalyses = analysesResult.count ?? 0;
@@ -35,7 +37,7 @@ export default async function DashboardPage() {
   }
 
   return (
-    <AppShell active="dashboard" userEmail={user.email}>
+    <AppShell active="dashboard" userEmail={user.email} usage={usage}>
       <header className="page-heading">
         <div><div className="breadcrumb">Workspace / Overview</div><h1>Your job search, at a glance.</h1><p>Your saved comparisons and monthly AI usage, all in one place.</p></div>
         <Link className="button button-primary" href="/analyze"><Icon name="plus" size={16} /> Start an analysis</Link>

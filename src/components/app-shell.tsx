@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { Icon, type IconName } from "@/components/icon";
 import { signOutAction } from "@/app/auth/actions";
-import { formatQuotaReset, getAnalysisUsage } from "@/lib/usage/analysis-quota";
+import { formatQuotaReset, getAnalysisUsage, type AnalysisUsage } from "@/lib/usage/analysis-quota";
 
 type AppSection = "dashboard" | "analyze" | "history" | "billing";
 const navigation: { label: string; href: string; key: AppSection; icon: IconName }[] = [
@@ -13,9 +13,9 @@ const navigation: { label: string; href: string; key: AppSection; icon: IconName
   { label: "Plan & billing", href: "/billing", key: "billing", icon: "card" },
 ];
 
-export async function AppShell({ active, children, userEmail }: { active: AppSection; children: ReactNode; userEmail: string }) {
+export async function AppShell({ active, children, userEmail, usage: providedUsage }: { active: AppSection; children: ReactNode; userEmail: string; usage?: AnalysisUsage }) {
   const initials = userEmail.slice(0, 2).toUpperCase();
-  const usage = await getAnalysisUsage();
+  const usage = providedUsage ?? await getAnalysisUsage();
   const usagePercent = usage.available ? Math.min(100, (usage.used / usage.limit) * 100) : 0;
 
   return (

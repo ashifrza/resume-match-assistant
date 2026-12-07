@@ -10,7 +10,7 @@ export default async function AnalyzePage() {
   ]);
 
   return (
-    <AppShell active="analyze" userEmail={user.email}>
+    <AppShell active="analyze" userEmail={user.email} usage={usage}>
       <header className="page-heading analysis-intro">
         <div><div className="breadcrumb">Workspace / New analysis</div><h1>Compare a resume with a role.</h1><p>Get evidence-based feedback from AI. The report and the text you submit are saved to your private history.</p></div>
       </header>

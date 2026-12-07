@@ -106,6 +106,18 @@ The Overview page now reads the signed-in user's saved comparisons from Supabase
 
 An AI report can be saved as a PDF from its report page. Choose **Save as PDF**, then select **Save as PDF** as the browser's print destination. The print layout hides workspace navigation and formats the report for A4 paper. Drafts without an AI score do not show the export button.
 
+## Step 16: Search comparison history
+
+History can search saved comparisons by role or company and filter analyzed reports or drafts. The total saved count is shown alongside the current result count. No database migration is needed.
+
+## Step 17: Browse all saved comparisons
+
+History shows 20 reports per page and keeps search and status filters when moving between pages. Search and status filters run against the signed-in account's full history in Supabase, while row-level security continues to restrict the results to that account. No database migration is needed.
+
+## Step 18: Keep workspace navigation responsive
+
+Workspace routes show a lightweight loading skeleton while the server renders the next page. Dashboard, Analyze, Billing, History, and saved reports reuse the monthly usage result for the sidebar instead of requesting it twice. Independent account checks and page data reads start in parallel. These changes improve perceived response and avoid repeated database work; actual response time still depends on the development server and Supabase connection.
+
 ## Routes
 
 - `/` introduces the product.
