@@ -14,12 +14,20 @@ const initialAnalysisState: AnalyzeResumeState = {
   resultFor: null,
 };
 
-export function AnalysisForm({ monthlyLimit }: { monthlyLimit: number }) {
+export type ReusableAnalysis = {
+  sourceId: string;
+  roleTitle: string;
+  companyName: string | null;
+  resumeText: string;
+  jobDescription: string;
+};
+
+export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: number; initialData?: ReusableAnalysis | null }) {
   const router = useRouter();
-  const [roleTitle, setRoleTitle] = useState("Product Analyst");
-  const [companyName, setCompanyName] = useState("");
-  const [resume, setResume] = useState(sampleResume);
-  const [job, setJob] = useState(sampleJob);
+  const [roleTitle, setRoleTitle] = useState(initialData?.roleTitle ?? "Product Analyst");
+  const [companyName, setCompanyName] = useState(initialData?.companyName ?? "");
+  const [resume, setResume] = useState(initialData?.resumeText ?? sampleResume);
+  const [job, setJob] = useState(initialData?.jobDescription ?? sampleJob);
   const [hasEditedAfterResult, setHasEditedAfterResult] = useState(false);
   const [uploadPending, setUploadPending] = useState(false);
   const [uploadFeedback, setUploadFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
@@ -88,6 +96,7 @@ export function AnalysisForm({ monthlyLimit }: { monthlyLimit: number }) {
   return <>
     <div className="analysis-form-grid">
       <form className="panel form-panel" action={formAction}>
+        {initialData && <p className="saved-analysis-notice" role="status">Loaded the saved comparison for <strong>{initialData.roleTitle}</strong>. Review the resume and job description before running it again.</p>}
         <div className="form-field">
           <div className="field-heading"><label htmlFor="role-title">Target role</label><span>Required</span></div>
           <input id="role-title" name="roleTitle" type="text" value={roleTitle} onChange={(event) => editInput(setRoleTitle, event.target.value)} maxLength={120} required />

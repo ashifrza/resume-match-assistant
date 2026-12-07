@@ -118,6 +118,10 @@ History shows 20 reports per page and keeps search and status filters when movin
 
 Workspace routes show a lightweight loading skeleton while the server renders the next page. Dashboard, Analyze, Billing, History, and saved reports reuse the monthly usage result for the sidebar instead of requesting it twice. Independent account checks and page data reads start in parallel. These changes improve perceived response and avoid repeated database work; actual response time still depends on the development server and Supabase connection.
 
+## Step 19: Reuse a saved comparison
+
+From a saved report, **Run again** opens Analyze with that report's role, company, resume text, and job description filled in. The user can edit the fields before submitting; a new analysis is saved as a separate history item. The source report is fetched by ID under the existing row-level security policy. No migration is needed.
+
 ## Routes
 
 - `/` introduces the product.

@@ -34,7 +34,8 @@ export async function signInAction(formData: FormData) {
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect(`/login?error=credentials&next=${encodeURIComponent(next)}`);
+  if (error)
+    redirect(`/login?error=credentials&next=${encodeURIComponent(next)}`);
 
   revalidatePath("/", "layout");
   redirect(next);
@@ -59,7 +60,12 @@ export async function signUpAction(formData: FormData) {
   });
   if (error) {
     if (process.env.NODE_ENV !== "production") {
-      console.error("Supabase sign-up failed:", error.message, error.status, error.code);
+      console.error(
+        "Supabase sign-up failed:",
+        error.message,
+        error.status,
+        error.code,
+      );
     }
     redirect("/signup?error=signup");
   }
@@ -79,7 +85,12 @@ export async function requestPasswordResetAction(formData: FormData) {
   });
   if (error) {
     if (process.env.NODE_ENV !== "production") {
-      console.error("Supabase password reset request failed:", error.message, error.status, error.code);
+      console.error(
+        "Supabase password reset request failed:",
+        error.message,
+        error.status,
+        error.code,
+      );
     }
     redirect("/forgot-password?error=request");
   }
@@ -91,11 +102,13 @@ export async function updatePasswordAction(formData: FormData) {
   configured();
   const password = getRawText(formData, "password");
   const confirmation = getRawText(formData, "confirmPassword");
-  if (password.length < 8 || password !== confirmation) redirect("/reset-password?error=invalid");
+  if (password.length < 8 || password !== confirmation)
+    redirect("/reset-password?error=invalid");
 
   const supabase = await createClient();
   const { data, error: claimsError } = await supabase.auth.getClaims();
-  if (claimsError || typeof data?.claims?.sub !== "string") redirect("/login?error=callback");
+  if (claimsError || typeof data?.claims?.sub !== "string")
+    redirect("/login?error=callback");
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) redirect("/reset-password?error=update");

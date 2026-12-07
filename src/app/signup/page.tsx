@@ -5,12 +5,18 @@ import { createClient } from "@/lib/supabase/server";
 
 type SearchParams = Promise<{ error?: string; message?: string }>;
 
-export default async function SignupPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function SignupPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   if (!hasSupabaseConfig()) redirect("/setup");
   const params = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (typeof data?.claims?.sub === "string") redirect("/dashboard");
 
-  return <AuthPanel mode="signup" error={params.error} message={params.message} />;
+  return (
+    <AuthPanel mode="signup" error={params.error} message={params.message} />
+  );
 }

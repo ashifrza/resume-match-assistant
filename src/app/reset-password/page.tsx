@@ -5,7 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 
 type SearchParams = Promise<{ error?: string }>;
 
-export default async function ResetPasswordPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function ResetPasswordPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   if (!hasSupabaseConfig()) redirect("/setup");
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();

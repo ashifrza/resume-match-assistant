@@ -95,7 +95,10 @@ textarea:focus-visible {
   border-radius: 9px;
   font-size: 14px;
   font-weight: 700;
-  transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+  transition:
+    transform 160ms ease,
+    background 160ms ease,
+    border-color 160ms ease;
   cursor: pointer;
 }
 
@@ -284,7 +287,12 @@ textarea:focus-visible {
   right: 0;
   top: 1px;
   border-radius: 50%;
-  background: radial-gradient(circle, #e4eee4 0%, #edf0e6 45%, rgba(246, 247, 243, 0) 72%);
+  background: radial-gradient(
+    circle,
+    #e4eee4 0%,
+    #edf0e6 45%,
+    rgba(246, 247, 243, 0) 72%
+  );
 }
 
 .preview-window {
@@ -679,7 +687,9 @@ textarea:focus-visible {
   color: #697773;
   font-size: 12px;
   font-weight: 600;
-  transition: background 150ms ease, color 150ms ease;
+  transition:
+    background 150ms ease,
+    color 150ms ease;
 }
 
 .side-nav a:hover {
@@ -935,7 +945,7 @@ textarea:focus-visible {
   color: #849188;
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -1200,6 +1210,21 @@ textarea:focus-visible {
   line-height: 1.65;
 }
 
+.saved-analysis-notice {
+  padding: 10px 12px;
+  border: 1px solid #d8e8dc;
+  border-radius: 8px;
+  margin: 0 0 17px;
+  color: #476653;
+  background: #f2f8f2;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.saved-analysis-notice strong {
+  color: #285741;
+}
+
 .form-field input {
   width: 100%;
   min-height: 42px;
@@ -1401,8 +1426,14 @@ textarea:focus-visible {
 }
 
 @keyframes result-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .result-summary {
@@ -1659,7 +1690,7 @@ textarea:focus-visible {
 }
 
 .history-pagination [aria-disabled="true"] {
-  opacity: .45;
+  opacity: 0.45;
   pointer-events: none;
 }
 
@@ -1785,7 +1816,12 @@ textarea:focus-visible {
   display: flex;
   flex-direction: column;
   padding: 25px max(24px, calc((100vw - 1080px) / 2));
-  background: radial-gradient(circle at 50% 35%, #edf5ed 0, #f6f7f3 46%, #f6f7f3 100%);
+  background: radial-gradient(
+    circle at 50% 35%,
+    #edf5ed 0,
+    #f6f7f3 46%,
+    #f6f7f3 100%
+  );
 }
 
 .auth-top {
@@ -3310,7 +3346,9 @@ textarea:focus-visible {
 }
 
 @keyframes route-loading-shimmer {
-  to { background-position: -220% 0; }
+  to {
+    background-position: -220% 0;
+  }
 }
 
 @media (max-width: 760px) {
