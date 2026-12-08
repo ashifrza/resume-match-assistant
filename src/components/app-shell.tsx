@@ -5,12 +5,13 @@ import { Icon, type IconName } from "@/components/icon";
 import { signOutAction } from "@/app/auth/actions";
 import { formatQuotaReset, getAnalysisUsage, type AnalysisUsage } from "@/lib/usage/analysis-quota";
 
-type AppSection = "dashboard" | "analyze" | "history" | "billing";
+type AppSection = "dashboard" | "analyze" | "history" | "billing" | "settings";
 const navigation: { label: string; href: string; key: AppSection; icon: IconName }[] = [
   { label: "Overview", href: "/dashboard", key: "dashboard", icon: "overview" },
   { label: "New analysis", href: "/analyze", key: "analyze", icon: "analyze" },
   { label: "History", href: "/history", key: "history", icon: "history" },
   { label: "Plan & billing", href: "/billing", key: "billing", icon: "card" },
+  { label: "Account", href: "/settings", key: "settings", icon: "account" },
 ];
 
 export async function AppShell({ active, children, userEmail, usage: providedUsage }: { active: AppSection; children: ReactNode; userEmail: string; usage?: AnalysisUsage }) {

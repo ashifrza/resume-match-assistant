@@ -60,6 +60,7 @@ export async function analyzeResumeAction(
   const companyName = getText(formData, "companyName");
   const resumeText = getText(formData, "resumeText");
   const jobDescription = getText(formData, "jobDescription");
+  const sourceAnalysisId = getText(formData, "sourceAnalysisId");
 
   if (!roleTitle || roleTitle.length > 120 || companyName.length > 160) {
     return {
@@ -94,6 +95,22 @@ export async function analyzeResumeAction(
         saved: false,
         resultFor: null,
       };
+    }
+
+    if (sourceAnalysisId) {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sourceAnalysisId);
+      const { data: sourceReport, error: sourceError } = isUuid
+        ? await supabase.from("resume_analyses").select("id").eq("id", sourceAnalysisId).eq("user_id", userId).maybeSingle()
+        : { data: null, error: null };
+      if (sourceError || !sourceReport) {
+        return {
+          status: "error",
+          message: "The source report could not be verified. Open it from your History and try again.",
+          analysis: null,
+          saved: false,
+          resultFor: null,
+        };
+      }
     }
 
     if (!process.env.GEMINI_API_KEY?.trim()) {
@@ -145,6 +162,7 @@ export async function analyzeResumeAction(
       .from("resume_analyses")
       .insert({
         user_id: userId,
+        source_analysis_id: sourceAnalysisId || null,
         role_title: roleTitle,
         company_name: companyName || null,
         resume_text: resumeText,

@@ -79,6 +79,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Hist
     <AppShell active="history" userEmail={user.email} usage={usage}>
       <header className="page-heading">
         <div><div className="breadcrumb">Workspace / History</div><h1>Your comparison history.</h1><p>Your saved reports and drafts belong to your Supabase account.</p></div>
+        <a className="button button-outline history-export-button" href="/api/history/export" download><Icon name="file" size={15} />Export my data</a>
       </header>
       <section className="panel">
         {deleteMessages[deleteState] && <p className={`history-delete-message ${deleteMessages[deleteState].isError ? "error" : "success"}`} role={deleteMessages[deleteState].isError ? "alert" : "status"}>{deleteMessages[deleteState].text}</p>}
@@ -87,7 +88,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Hist
         )}
         <div className="history-footer-note">Deleting a comparison permanently removes its saved resume and job description. It does not restore a monthly AI request.</div>
       </section>
-      <div className="privacy-note" style={{ marginTop: 16 }}><Icon name="shield" size={15} />Row-level security keeps each account’s saved drafts separate.</div>
+      <div className="privacy-note" style={{ marginTop: 16 }}><Icon name="shield" size={15} />The export includes report results, resume text, and job descriptions. It is a private file; store or share it carefully.</div>
     </AppShell>
   );
 }

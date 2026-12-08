@@ -96,6 +96,7 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
   return <>
     <div className="analysis-form-grid">
       <form className="panel form-panel" action={formAction}>
+        {initialData && <input type="hidden" name="sourceAnalysisId" value={initialData.sourceId} />}
         {initialData && <p className="saved-analysis-notice" role="status">Loaded the saved comparison for <strong>{initialData.roleTitle}</strong>. Review the resume and job description before running it again.</p>}
         <div className="form-field">
           <div className="field-heading"><label htmlFor="role-title">Target role</label><span>Required</span></div>

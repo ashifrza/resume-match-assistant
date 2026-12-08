@@ -17,12 +17,14 @@ const errorMessages: Record<string, string> = {
   request: "We could not send the reset email. Check the Supabase email settings and try again.",
   update: "We could not update the password. Request a new reset link and try again.",
   callback: "That email link is invalid or expired. Request a new link and try again.",
+  "delete-account": "We signed you out but could not delete the account. Sign in and try again, or contact the project administrator.",
 };
 
 const successMessages: Record<string, string> = {
   "check-email": "Account request received. Check your inbox for the confirmation link before signing in.",
   sent: "If an account uses that email, password reset instructions will arrive shortly.",
   "signed-out": "You have signed out.",
+  "account-deleted": "Your account and saved data have been deleted.",
 };
 
 export function AuthPanel({

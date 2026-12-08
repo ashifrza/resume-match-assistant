@@ -120,13 +120,29 @@ Workspace routes show a lightweight loading skeleton while the server renders th
 
 ## Step 19: Reuse a saved comparison
 
-From a saved report, **Run again** opens Analyze with that report's role, company, resume text, and job description filled in. The user can edit the fields before submitting; a new analysis is saved as a separate history item. The source report is fetched by ID under the existing row-level security policy. No migration is needed.
+From a saved report, **Run again** opens Analyze with that report's role, company, resume text, and job description filled in. The user can edit the fields before submitting; the result is saved as a separate history item.
+
+## Step 20: Compare report versions
+
+Each re-run links to its source report. Its report page compares the score and listed strengths and gaps with the source. These are differences in AI output, not proof of a change in ability. Apply `supabase/migrations/20261208000000_add_report_version_tracking.sql` in the Supabase SQL Editor to enable the link.
+
+## Step 21: Navigate report versions
+
+Report pages link back to their source and list up to eight direct re-runs. This lets a user follow the report lineage without returning to History. No additional migration is needed.
+
+## Step 22: Export saved account data
+
+History has a private JSON export containing all of the signed-in user's saved reports, report results, resume text, and job descriptions. The endpoint paginates database reads and still applies row-level security. The export file contains personal information and should be stored or shared carefully. No migration is needed.
+
+## Step 23: Delete an account
+
+Account settings lets a signed-in user permanently delete their Supabase account and saved app data after entering the exact confirmation phrase and their account email. Deletion requires the server-only `SUPABASE_SECRET_KEY`; the app first ends all active sessions. If a Stripe subscription is linked, the user must cancel it and wait for its status to sync as canceled before deletion. The existing foreign keys delete the user's reports and local subscription row; no migration is needed.
 
 ## Routes
 
 - `/` introduces the product.
 - `/login`, `/signup`, `/forgot-password`, and `/reset-password` handle account access.
-- `/dashboard`, `/analyze`, `/history`, `/reports/[id]`, and `/billing` require a verified Supabase session. A successful analysis opens its saved report page; History links back to each report.
+- `/dashboard`, `/analyze`, `/history`, `/reports/[id]`, `/billing`, and `/settings` require a verified Supabase session. A successful analysis opens its saved report page; History links back to each report.
 - `/setup` explains how to connect Supabase.
 
 ## Current limits

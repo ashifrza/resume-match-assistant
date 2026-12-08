@@ -14,6 +14,7 @@ export type IconName =
   | "briefcase"
   | "search"
   | "card"
+  | "account"
   | "plus";
 
 const paths: Record<IconName, React.ReactNode> = {
@@ -30,6 +31,7 @@ const paths: Record<IconName, React.ReactNode> = {
   briefcase: <><rect x="3" y="7" width="18" height="14" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" /></>,
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
   card: <><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h3" /></>,
+  account: <><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a8 8 0 0 1 16 0v1" /></>,
   plus: <><path d="M12 5v14M5 12h14" /></>,
 };
 
