@@ -39,15 +39,15 @@ function getCandidateText(response: unknown) {
       !Array.isArray(content.parts)
     )
       continue;
-    const text = content.parts
+    const text = (content.parts as unknown[])
       .filter(
-        (part): part is { text: string } =>
+        (part: unknown): part is { text: string } =>
           typeof part === "object" &&
           part !== null &&
           "text" in part &&
           typeof part.text === "string",
       )
-      .map((part) => part.text)
+      .map((part: { text: string }) => part.text)
       .join("\n")
       .trim();
     if (text) return text;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, type ChangeEvent } from "react";
+import { useActionState, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { analyzeResumeAction, type AnalyzeResumeState } from "@/app/analyze/actions";
 import { Icon } from "@/components/icon";
@@ -28,18 +28,16 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
   const [companyName, setCompanyName] = useState(initialData?.companyName ?? "");
   const [resume, setResume] = useState(initialData?.resumeText ?? sampleResume);
   const [job, setJob] = useState(initialData?.jobDescription ?? sampleJob);
-  const [hasEditedAfterResult, setHasEditedAfterResult] = useState(false);
+  const [editedResult, setEditedResult] = useState<AnalyzeResumeState["analysis"]>(null);
   const [uploadPending, setUploadPending] = useState(false);
   const [uploadFeedback, setUploadFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [state, formAction, pending] = useActionState(analyzeResumeAction, initialAnalysisState);
 
-  useEffect(() => {
-    if (state.analysis) setHasEditedAfterResult(false);
-  }, [state.analysis]);
+  const hasEditedAfterResult = Boolean(state.analysis && editedResult === state.analysis);
 
   function editInput(setter: (value: string) => void, value: string) {
     setter(value);
-    if (state.analysis) setHasEditedAfterResult(true);
+    if (state.analysis) setEditedResult(state.analysis);
   }
 
   function resetSample() {
@@ -48,7 +46,7 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
     setResume(sampleResume);
     setJob(sampleJob);
     setUploadFeedback(null);
-    if (state.analysis) setHasEditedAfterResult(true);
+    if (state.analysis) setEditedResult(state.analysis);
   }
 
   async function uploadResume(event: ChangeEvent<HTMLInputElement>) {
@@ -71,7 +69,7 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
       }
 
       setResume(result.text);
-      if (state.analysis) setHasEditedAfterResult(true);
+      if (state.analysis) setEditedResult(state.analysis);
       const usedOcr = "usedOcr" in result && result.usedOcr === true;
       setUploadFeedback({
         type: "success",
@@ -155,7 +153,7 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
         <div className="result-summary">
           <span className="result-summary-icon"><Icon name="sparkles" size={17} /></span>
           <div><h3>{state.resultFor?.roleTitle ?? "Resume comparison"}{state.resultFor?.companyName ? ` · ${state.resultFor.companyName}` : ""}</h3><p>{analysis.summary}</p></div>
-          <div className="analysis-score" aria-label={`Evidence match score ${analysis.match_score} out of 100`}><strong>{analysis.match_score}</strong><span>Evidence match</span></div>
+          <div className="analysis-score" aria-label={`Evidence match score ${analysis.match_score} out of 100`}><strong className="score-value">{analysis.match_score}</strong><span>Evidence match</span></div>
         </div>
         <div className="result-columns">
           <div><h4><Icon name="check" size={14} />Evidence in your resume</h4>{analysis.strengths.length ? analysis.strengths.map((item, index) => <div className="result-item" key={`${item.skill}-${index}`}><strong>{item.skill}</strong><p>{item.evidence}</p></div>) : <p className="result-empty">No clear matching evidence was found.</p>}</div>

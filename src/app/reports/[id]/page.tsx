@@ -286,8 +286,8 @@ export default async function ReportPage({
                 <div><p className="report-eyebrow">REPORT VERSION</p><h2 id="report-version-title">{source ? "Compared with an earlier report" : "Reports based on this comparison"}</h2>{source ? <p>Based on <Link href={`/reports/${source.id}`}>{source.role_title}{source.company_name ? ` at ${source.company_name}` : ""}</Link>, saved {new Date(source.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}.</p> : <p>This report is the starting point for the later runs listed below.</p>}</div>
               </div>
               {source && <><div className="report-version-metrics">
-                <div><span>Report score</span><strong>{source.match_score ?? "—"} <small>→</small> {report.match_score ?? "—"}</strong></div>
-                <div><span>Evidence match score change</span><strong>{source.match_score === null || report.match_score === null ? "—" : `${report.match_score - source.match_score > 0 ? "+" : ""}${report.match_score - source.match_score} points`}</strong></div>
+                <div><span>Report score</span><strong className="score-value">{source.match_score ?? "—"} <small>→</small> {report.match_score ?? "—"}</strong></div>
+                <div><span>Evidence match score change</span><strong className="score-value">{source.match_score === null || report.match_score === null ? "—" : `${report.match_score - source.match_score > 0 ? "+" : ""}${report.match_score - source.match_score} points`}</strong></div>
               </div>
               {(() => {
                 const strengthChanges = getSkillChanges(strengths, Array.isArray(source.strengths) ? source.strengths.filter(isEvidencePoint) : []);
@@ -322,7 +322,7 @@ export default async function ReportPage({
                   className="report-score-ring"
                   aria-label={`Evidence match score ${score} out of 100`}
                 >
-                  <strong>{score}</strong>
+                  <strong className="score-value">{score}</strong>
                   <span>out of 100</span>
                 </div>
                 <div>

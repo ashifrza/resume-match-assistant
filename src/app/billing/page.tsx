@@ -20,6 +20,12 @@ type SubscriptionRecord = {
 };
 
 const activeStatuses = new Set(["active", "trialing"]);
+
+function isSubscriptionPeriodValid(periodEnd: string | null | undefined) {
+  if (!periodEnd) return true;
+  return new Date(periodEnd).getTime() > Date.now();
+}
+
 type BillingSearchParams = Promise<{
   checkout?: string | string[];
   portal?: string | string[];
@@ -46,11 +52,9 @@ export default async function BillingPage({
   ]);
 
   const subscription = subscriptionResult.data as SubscriptionRecord | null;
-  const periodEndsAt = subscription?.current_period_ends_at
-    ? new Date(subscription.current_period_ends_at).getTime()
-    : null;
-  const subscriptionPeriodValid =
-    periodEndsAt === null || periodEndsAt > Date.now();
+  const subscriptionPeriodValid = isSubscriptionPeriodValid(
+    subscription?.current_period_ends_at,
+  );
   const hasActiveSubscription = Boolean(
     subscription &&
     subscription.plan_key === "pro" &&
@@ -337,7 +341,7 @@ export default async function BillingPage({
               <code>
                 stripe listen --forward-to
                 http://localhost:3000/api/stripe/webhook --events
-                "customer.subscription.created,customer.subscription.updated,customer.subscription.deleted"
+                &quot;customer.subscription.created,customer.subscription.updated,customer.subscription.deleted&quot;
               </code>
               . Copy the printed <code>whsec_...</code> value to{" "}
               <code>STRIPE_WEBHOOK_SECRET</code>.

@@ -33,7 +33,7 @@ export async function AppShell({ active, children, userEmail, usage: providedUsa
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-quota">
-            <div className="quota-heading"><span>Monthly AI requests</span><span className="quota-count">{usage.available ? `${usage.used} / ${usage.limit}` : "– / 5"}</span></div>
+            <div className="quota-heading"><span>Monthly AI requests</span><span className="quota-count usage-count">{usage.available ? `${usage.used} / ${usage.limit}` : "– / 5"}</span></div>
             <div className="quota-track"><span style={{ width: `${usagePercent}%` }} /></div>
             <p>{usage.available ? formatQuotaReset(usage.resetsAt) : "Usage limit unavailable"}</p>
           </div>

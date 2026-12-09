@@ -44,13 +44,13 @@ export default async function DashboardPage() {
       </header>
       <section className="usage-card" aria-label="Monthly Gemini request limit">
         <div><div className="usage-label">YOUR MONTHLY USAGE</div><h2>Build a clearer application, one role at a time.</h2><p>Compare the evidence in a resume with the needs of a specific job.</p></div>
-        <div className="usage-meter"><div className="usage-meter-top"><span>Gemini requests</span><span>{usage.available ? `${usage.used} of ${usage.limit} used` : "Usage unavailable"}</span></div><div className="quota-track"><span style={{ width: `${usagePercent}%` }} /></div><p className="usage-reset">{usage.available ? formatQuotaReset(usage.resetsAt) : "Run the usage-limit migration in Supabase."}</p></div>
+        <div className="usage-meter"><div className="usage-meter-top"><span>Gemini requests</span><span className="usage-count">{usage.available ? `${usage.used} of ${usage.limit} used` : "Usage unavailable"}</span></div><div className="quota-track"><span style={{ width: `${usagePercent}%` }} /></div><p className="usage-reset">{usage.available ? formatQuotaReset(usage.resetsAt) : "Run the usage-limit migration in Supabase."}</p></div>
         <Link className="button button-outline" href="/history">View history <Icon name="arrow-right" size={14} /></Link>
       </section>
       <section className="dashboard-stats" aria-label="Your comparison activity">
         <article className="panel dashboard-stat"><span>Saved comparisons</span><strong>{analysesResult.error ? "—" : totalAnalyses}</strong><small>In your private history</small></article>
-        <article className="panel dashboard-stat"><span>Latest match score</span><strong>{latestReport?.match_score === null || !latestReport ? "—" : `${latestReport.match_score}%`}</strong><small>{latestReport ? latestReport.role_title : "Run an analysis to see a score"}</small></article>
-        <article className="panel dashboard-stat"><span>Current plan</span><strong>{usage.available ? `${usage.limit} / month` : "Unavailable"}</strong><small>Gemini requests this UTC month</small></article>
+        <article className="panel dashboard-stat"><span>Latest match score</span><strong className="score-value">{latestReport?.match_score === null || !latestReport ? "—" : `${latestReport.match_score}%`}</strong><small>{latestReport ? latestReport.role_title : "Run an analysis to see a score"}</small></article>
+        <article className="panel dashboard-stat"><span>Current plan</span><strong className="usage-count">{usage.available ? `${usage.limit} / month` : "Unavailable"}</strong><small>Gemini requests this UTC month</small></article>
       </section>
       <div className="dashboard-grid">
         <section className="panel">

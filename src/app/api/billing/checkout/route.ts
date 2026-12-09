@@ -22,10 +22,10 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
   const claims = claimsData?.claims;
-  const userId = claims?.sub;
-  if (claimsError || typeof userId !== "string") {
+  if (claimsError || typeof claims?.sub !== "string") {
     return billingRedirect("sign-in-required");
   }
+  const userId = claims.sub;
 
   const { data: existing, error: subscriptionError } = await supabase
     .from("account_subscriptions")
