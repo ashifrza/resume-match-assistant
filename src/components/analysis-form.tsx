@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, type ChangeEvent } from "react";
+import { useActionState, useState, type ChangeEvent, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
 import { analyzeResumeAction, type AnalyzeResumeState } from "@/app/analyze/actions";
 import { Icon } from "@/components/icon";
@@ -30,6 +30,7 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
   const [job, setJob] = useState(initialData?.jobDescription ?? sampleJob);
   const [editedResult, setEditedResult] = useState<AnalyzeResumeState["analysis"]>(null);
   const [uploadPending, setUploadPending] = useState(false);
+  const [dropActive, setDropActive] = useState(false);
   const [uploadFeedback, setUploadFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [state, formAction, pending] = useActionState(analyzeResumeAction, initialAnalysisState);
 
@@ -49,9 +50,7 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
     if (state.analysis) setEditedResult(state.analysis);
   }
 
-  async function uploadResume(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
+  async function uploadResumeFile(file: File) {
     if (!file) return;
 
     setUploadPending(true);
@@ -88,6 +87,28 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
     }
   }
 
+  function uploadResume(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) void uploadResumeFile(file);
+  }
+
+  function handleDragOver(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    if (!uploadPending && !pending) setDropActive(true);
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setDropActive(false);
+    const file = event.dataTransfer.files[0];
+    if (file && !uploadPending && !pending) void uploadResumeFile(file);
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLDivElement>) {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropActive(false);
+  }
+
   const analysis = state.analysis;
   const hasActionError = state.status === "error";
 
@@ -106,7 +127,7 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
         </div>
         <div className="form-field">
           <div className="field-heading"><label htmlFor="resume-text">Resume</label><span>{resume.length.toLocaleString()} characters</span></div>
-          <div className="resume-upload">
+          <div className={`resume-upload${dropActive ? " is-drop-active" : ""}`} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
             <label className={`button button-outline resume-upload-button${uploadPending || pending ? " disabled" : ""}`} htmlFor="resume-file" aria-disabled={uploadPending || pending}>
               {uploadPending ? "Reading resume…" : "Upload a file"}
             </label>
@@ -119,19 +140,19 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
               disabled={uploadPending || pending}
               aria-describedby="resume-upload-hint"
             />
-            <span id="resume-upload-hint">PDF, DOCX, or TXT · up to 4 MB. Scanned PDF OCR uses one monthly request.</span>
+            <span id="resume-upload-hint">PDF, DOCX, or TXT · up to 4 MB. Drop a file here or choose one. Scanned PDF OCR uses one monthly request.</span>
           </div>
           {uploadFeedback && <p className={`upload-feedback ${uploadFeedback.type}`} role={uploadFeedback.type === "error" ? "alert" : "status"}>{uploadFeedback.message}</p>}
           <textarea id="resume-text" name="resumeText" value={resume} onChange={(event) => editInput(setResume, event.target.value)} minLength={40} maxLength={12000} required aria-describedby="resume-hint" />
-          <div className="field-hint" id="resume-hint"><span>Upload a file or paste the text here. Review extracted text before analyzing.</span><span>Max 12,000</span></div>
+          <div className="field-hint" id="resume-hint"><span>Upload a file or paste the text here. Review extracted text before analyzing.</span><span>{resume.length.toLocaleString()} / 12,000</span></div>
         </div>
         <div className="form-field">
           <div className="field-heading"><label htmlFor="job-text">Job description</label><span>{job.length.toLocaleString()} characters</span></div>
           <textarea id="job-text" name="jobDescription" value={job} onChange={(event) => editInput(setJob, event.target.value)} minLength={40} maxLength={12000} required aria-describedby="job-hint" />
-          <div className="field-hint" id="job-hint"><span>Paste the specific role you are considering.</span><span>Max 12,000</span></div>
+          <div className="field-hint" id="job-hint"><span>Paste the specific role you are considering.</span><span>{job.length.toLocaleString()} / 12,000</span></div>
         </div>
         {hasActionError && !analysis && <p className="form-error" role="alert">{state.message}</p>}
-        <div className="form-actions"><p>Clicking Analyze sends both texts to Gemini and saves the report and inputs in your private history.</p><button className="button button-primary" type="submit" disabled={pending || uploadPending}>{pending ? "Analyzing your resume…" : uploadPending ? "Reading resume…" : "Analyze and save report"}<Icon name="arrow-right" size={15} /></button></div>
+        <div className="form-actions"><p>Each analysis uses 1 monthly request. Your submitted text is sent to Gemini and saved with the report in private history.</p><button className="button button-primary" type="submit" disabled={pending || uploadPending}>{pending || uploadPending ? <span className="analysis-spinner" aria-hidden="true" /> : <Icon name="arrow-right" size={15} />}{pending ? "Analyzing your resume…" : uploadPending ? "Reading resume…" : "Analyze and save report"}</button></div>
       </form>
       <aside className="panel how-panel">
         <h2>How this step works</h2>

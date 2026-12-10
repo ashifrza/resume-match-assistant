@@ -40,7 +40,7 @@ export function AuthPanel({
   nextPath?: string;
 }) {
   const content = {
-    login: { eyebrow: "WELCOME BACK", title: "Sign in to your workspace.", copy: "Open your workspace. Saving real resume comparisons comes in a later step." },
+    login: { eyebrow: "WELCOME BACK", title: "Sign in to your workspace.", copy: "Open your saved comparisons and pick up where you left off." },
     signup: { eyebrow: "GET STARTED", title: "Create your account.", copy: "Set up your workspace to start comparing roles." },
     forgot: { eyebrow: "ACCOUNT HELP", title: "Reset your password.", copy: "We will send a secure reset link if an account matches that email." },
     reset: { eyebrow: "ACCOUNT HELP", title: "Choose a new password.", copy: "Use at least 8 characters. Your new password will replace the old one." },
@@ -48,8 +48,23 @@ export function AuthPanel({
 
   return (
     <main className="auth-page">
-      <div className="auth-top"><Brand /><div className="auth-top-actions"><ThemeToggle /><Link href="/">Back to home</Link></div></div>
-      <section className="auth-card">
+      <aside className="auth-brand-panel">
+        <Brand />
+        <div className="auth-brand-copy">
+          <p className="auth-brand-kicker">MATCHWISE · CAREER TOOLS</p>
+          <h2>Make your next application more specific.</h2>
+          <p>Compare what a role asks for with what your resume actually shows.</p>
+          <ul>
+            <li>Clear evidence and honest gaps</li>
+            <li>Saved reports for your account</li>
+            <li>Suggestions you can review and question</li>
+          </ul>
+        </div>
+        <p className="auth-brand-footer">Your experience stays yours to describe.</p>
+      </aside>
+      <section className="auth-content">
+        <div className="auth-top"><div className="auth-top-actions"><ThemeToggle /><Link href="/">Back to home</Link></div></div>
+        <section className="auth-card">
         <div className="auth-eyebrow"><span className="eyebrow-dot" />{content.eyebrow}</div>
         <h1>{content.title}</h1>
         <p className="auth-copy">{content.copy}</p>
@@ -85,8 +100,9 @@ export function AuthPanel({
         {mode === "signup" && <p className="auth-footnote">Already have an account? <Link href="/login">Sign in</Link></p>}
         {(mode === "forgot" || mode === "reset") && <p className="auth-footnote"><Link href="/login">Return to sign in</Link></p>}
         <p className="auth-privacy">Authentication is handled by Supabase. Passwords are never stored by this app.</p>
+        </section>
+        <p className="auth-footer">Resume Match Assistant · Step 2: Accounts</p>
       </section>
-      <p className="auth-footer">Resume Match Assistant · Step 2: Accounts</p>
     </main>
   );
 }

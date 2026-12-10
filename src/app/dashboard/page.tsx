@@ -30,6 +30,7 @@ export default async function DashboardPage() {
   const analyses = (analysesResult.data ?? []) as DashboardAnalysisRow[];
   const totalAnalyses = analysesResult.count ?? 0;
   const latestReport = analyses.find((item) => item.match_score !== null) ?? null;
+  const latestScore = latestReport?.match_score ?? 0;
   const usagePercent = usage.available ? Math.min(100, (usage.used / usage.limit) * 100) : 0;
 
   if (analysesResult.error && process.env.NODE_ENV !== "production") {
@@ -49,7 +50,7 @@ export default async function DashboardPage() {
       </section>
       <section className="dashboard-stats" aria-label="Your comparison activity">
         <article className="panel dashboard-stat"><span>Saved comparisons</span><strong>{analysesResult.error ? "—" : totalAnalyses}</strong><small>In your private history</small></article>
-        <article className="panel dashboard-stat"><span>Latest match score</span><strong className="score-value">{latestReport?.match_score === null || !latestReport ? "—" : `${latestReport.match_score}%`}</strong><small>{latestReport ? latestReport.role_title : "Run an analysis to see a score"}</small></article>
+        <article className="panel dashboard-stat"><span>Latest match score</span><div className="dashboard-score-row"><span className="dashboard-score-ring" aria-hidden="true"><svg viewBox="0 0 44 44"><circle className="dashboard-score-track" cx="22" cy="22" r="18" /><circle className="dashboard-score-progress" cx="22" cy="22" r="18" strokeDasharray="113.1" strokeDashoffset={113.1 * (1 - latestScore / 100)} /></svg></span><strong className="score-value">{latestReport ? `${latestScore}%` : "—"}</strong></div><small>{latestReport ? latestReport.role_title : "Run an analysis to see a score"}</small></article>
         <article className="panel dashboard-stat"><span>Current plan</span><strong className="usage-count">{usage.available ? `${usage.limit} / month` : "Unavailable"}</strong><small>Gemini requests this UTC month</small></article>
       </section>
       <div className="dashboard-grid">
