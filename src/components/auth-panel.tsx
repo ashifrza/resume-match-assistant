@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
   requestPasswordResetAction,
   signInAction,
@@ -47,7 +48,7 @@ export function AuthPanel({
 
   return (
     <main className="auth-page">
-      <div className="auth-top"><Brand /><Link href="/">Back to home</Link></div>
+      <div className="auth-top"><Brand /><div className="auth-top-actions"><ThemeToggle /><Link href="/">Back to home</Link></div></div>
       <section className="auth-card">
         <div className="auth-eyebrow"><span className="eyebrow-dot" />{content.eyebrow}</div>
         <h1>{content.title}</h1>

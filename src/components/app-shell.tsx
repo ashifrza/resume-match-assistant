@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { Icon, type IconName } from "@/components/icon";
 import { signOutAction } from "@/app/auth/actions";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { formatQuotaReset, getAnalysisUsage, type AnalysisUsage } from "@/lib/usage/analysis-quota";
 
 type AppSection = "dashboard" | "analyze" | "history" | "billing" | "settings";
@@ -22,7 +23,7 @@ export async function AppShell({ active, children, userEmail, usage: providedUsa
   return (
     <div className="app-layout">
       <aside className="sidebar">
-        <Brand />
+        <div className="sidebar-brand-row"><Brand /><ThemeToggle /></div>
         <span className="nav-label">Workspace</span>
         <nav className="side-nav" aria-label="Workspace">
           {navigation.map((item) => (
@@ -45,7 +46,7 @@ export async function AppShell({ active, children, userEmail, usage: providedUsa
         </div>
       </aside>
       <main className="app-main">
-        <div className="mobile-topbar"><Brand /><Link className="button button-small button-dark" href="/analyze"><Icon name="plus" size={15} /> New</Link></div>
+        <div className="mobile-topbar"><Brand /><div className="mobile-topbar-actions"><ThemeToggle /><Link className="button button-small button-dark" href="/analyze"><Icon name="plus" size={15} /> New</Link></div></div>
         <div className="demo-banner"><Icon name="shield" size={14} />{usage.available ? ` Gemini analysis is limited to ${usage.limit} requests per account each UTC month.` : " Run the monthly usage-limit migration in Supabase before submitting another AI analysis."}</div>
         <div className="app-content">{children}</div>
         <nav className="mobile-nav" aria-label="Workspace">

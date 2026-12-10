@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { hasSupabaseConfig } from "@/lib/supabase/env";
 
 export default function SetupPage() {
@@ -9,7 +10,7 @@ export default function SetupPage() {
     <main className="auth-page">
       <div className="auth-top">
         <Brand />
-        <Link href="/">Back to home</Link>
+        <div className="auth-top-actions"><ThemeToggle /><Link href="/">Back to home</Link></div>
       </div>
       <section className="auth-card setup-card">
         <div className="auth-eyebrow">
