@@ -70,7 +70,7 @@ function SampleReport() {
               <span className="sample-overline">PRODUCT ANALYST · NORTHSTAR MARKET</span>
               <h2>Evidence match</h2>
             </div>
-            <div className="sample-score" aria-label="Sample evidence match score, 72 out of 100">
+            <div className="sample-score" role="img" aria-label="Sample evidence match score, 72 out of 100">
               <span>72</span><small>OUT OF 100</small>
             </div>
           </div>
