@@ -38,7 +38,7 @@ export function ThemeToggle() {
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <button className="theme-trigger glass-surface" type="button" aria-label={`Choose appearance, currently ${theme ?? "system"}`}>
+        <button className="theme-trigger glass-surface" type="button" aria-label="Choose appearance">
           <span className="theme-trigger-icons" aria-hidden="true"><Sun /><Moon /></span>
         </button>
       </Popover.Trigger>
