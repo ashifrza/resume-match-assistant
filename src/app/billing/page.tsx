@@ -123,8 +123,7 @@ export default async function BillingPage({
           <div className="breadcrumb">Workspace / Plan &amp; billing</div>
           <h1>Your plan and usage</h1>
           <p>
-            See your current AI allowance and the billing features planned for
-            this app.
+            Check your monthly allowance and manage your test subscription.
           </p>
         </div>
         <Link className="button button-outline" href="/analyze">
@@ -262,7 +261,7 @@ export default async function BillingPage({
               <Icon name="sparkles" size={16} />
             </span>
             <span className="billing-label">
-              {hasActiveSubscription ? "CURRENT PLAN" : "NEXT MILESTONE"}
+              {hasActiveSubscription ? "CURRENT PLAN" : "TEST PLAN"}
             </span>
           </div>
           <h2>Pro test plan</h2>

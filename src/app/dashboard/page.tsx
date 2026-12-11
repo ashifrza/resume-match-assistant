@@ -73,12 +73,12 @@ export default async function DashboardPage() {
           ) : <div className="history-empty-state">Your saved reports will appear here after you run your first comparison.</div>}
         </section>
       </div>
-        <section className="panel tips-panel">
-          <div className="panel-header"><h2>Make the feedback useful</h2></div>
-          <div className="tip-item"><span className="tip-icon"><Icon name="search" size={14} /></span><div><strong>Use a specific job post</strong><p>Generic job titles do not reveal which skills matter for this role.</p></div></div>
-          <div className="tip-item"><span className="tip-icon"><Icon name="check" size={14} /></span><div><strong>Keep every claim honest</strong><p>A missing skill is a question to check, not permission to invent experience.</p></div></div>
-          <div className="tip-item"><span className="tip-icon"><Icon name="file" size={14} /></span><div><strong>Give enough context</strong><p>Include the bullets that show what you did and what changed.</p></div></div>
-        </section>
+      <section className="panel tips-panel">
+        <div className="panel-header"><h2>Make the feedback useful</h2></div>
+        <div className="tip-item"><span className="tip-icon"><Icon name="search" size={14} /></span><div><strong>Use a specific job post</strong><p>Generic job titles do not reveal which skills matter for this role.</p></div></div>
+        <div className="tip-item"><span className="tip-icon"><Icon name="check" size={14} /></span><div><strong>Keep every claim honest</strong><p>A missing skill is a question to check, not permission to invent experience.</p></div></div>
+        <div className="tip-item"><span className="tip-icon"><Icon name="file" size={14} /></span><div><strong>Give enough context</strong><p>Include the bullets that show what you did and what changed.</p></div></div>
+      </section>
     </AppShell>
   );
 }

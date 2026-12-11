@@ -5528,7 +5528,8 @@ textarea:focus-visible {
 /* Use the full workspace width for the two source documents. */
 @media screen {
   .analysis-form-grid { grid-template-columns: minmax(0, 1fr); }
-  .analysis-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem; }
+  .analysis-form-grid .form-panel { container-type: inline-size; }
+  .analysis-inputs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .analysis-inputs .form-field { min-width: 0; margin: 0; }
   .analysis-inputs textarea { min-height: 18rem; }
   .analysis-inputs .field-heading { flex-wrap: wrap; }
@@ -5537,6 +5538,8 @@ textarea:focus-visible {
   .analysis-form-grid .how-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
   .analysis-pending { padding: 12px 16px; border-radius: 12px; color: var(--foreground); background: var(--mint); }
   .analysis-pending:empty { display: none; }
+  .analysis-inputs .resume-upload { position: relative; margin-top: .75rem; }
+  .resume-upload .resume-file-input { inset: 0 auto auto 0; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; border: 0; }
   .resume-upload:focus-within { outline: 2px solid var(--green); outline-offset: 3px; }
   .form-actions strong { display: block; color: var(--foreground); }
   .dashboard-grid + .tips-panel { margin-top: 1.25rem; }
@@ -5549,6 +5552,6 @@ textarea:focus-visible {
   .history-delete-button { color: var(--danger); }
   .account-danger-zone { border-inline-start: 3px solid var(--danger); }
 }
-@media screen and (min-width: 761px) {
+@container (min-width: 40rem) {
   .analysis-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

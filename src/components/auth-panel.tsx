@@ -51,7 +51,6 @@ export function AuthPanel({
       <aside className="auth-brand-panel">
         <Brand />
         <div className="auth-brand-copy">
-          <p className="auth-brand-kicker">MATCHWISE · CAREER TOOLS</p>
           <h2>Make your next application more specific.</h2>
           <p>Compare what a role asks for with what your resume actually shows.</p>
           <ul>
@@ -101,7 +100,6 @@ export function AuthPanel({
         {(mode === "forgot" || mode === "reset") && <p className="auth-footnote"><Link href="/login">Return to sign in</Link></p>}
         <p className="auth-privacy">Authentication is handled by Supabase. Passwords are never stored by this app.</p>
         </section>
-        <p className="auth-footer">Resume Match Assistant · Step 2: Accounts</p>
       </section>
     </main>
   );
