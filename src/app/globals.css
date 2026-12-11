@@ -5524,3 +5524,31 @@ textarea:focus-visible {
   .dark .history-table-scroll { background-color: var(--surface-raised); }
   .dark .theme-trigger { color: var(--foreground); }
 }
+
+/* Use the full workspace width for the two source documents. */
+@media screen {
+  .analysis-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .analysis-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem; }
+  .analysis-inputs .form-field { min-width: 0; margin: 0; }
+  .analysis-inputs textarea { min-height: 18rem; }
+  .analysis-inputs .field-heading { flex-wrap: wrap; }
+  .analysis-inputs .field-heading span { font-variant-numeric: tabular-nums; }
+  .analysis-form-grid .how-panel { position: static; }
+  .analysis-form-grid .how-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+  .analysis-pending { padding: 12px 16px; border-radius: 12px; color: var(--foreground); background: var(--mint); }
+  .analysis-pending:empty { display: none; }
+  .resume-upload:focus-within { outline: 2px solid var(--green); outline-offset: 3px; }
+  .form-actions strong { display: block; color: var(--foreground); }
+  .dashboard-grid + .tips-panel { margin-top: 1.25rem; }
+  .latest-insight .dashboard-insight { flex-wrap: wrap; }
+  .latest-insight .dashboard-insight > div { min-width: min(100%, 12rem); }
+  .report-strength-card p, .report-focus-card p, .report-version-change p,
+  .billing-plan-description, .billing-plan-card li, .auth-copy, .how-list li { font-size: var(--text-body); }
+  .history-pagination > span, .report-step-label, .billing-eyebrow, .billing-label,
+  .privacy-note, .quota-note, .field-hint, .mobile-nav a { font-size: var(--text-secondary); }
+  .history-delete-button { color: var(--danger); }
+  .account-danger-zone { border-inline-start: 3px solid var(--danger); }
+}
+@media screen and (min-width: 761px) {
+  .analysis-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

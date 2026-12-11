@@ -117,42 +117,45 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
       <form className="panel form-panel" action={formAction}>
         {initialData && <input type="hidden" name="sourceAnalysisId" value={initialData.sourceId} />}
         {initialData && <p className="saved-analysis-notice" role="status">Loaded the saved comparison for <strong>{initialData.roleTitle}</strong>. Review the resume and job description before running it again.</p>}
-        <div className="form-field">
-          <div className="field-heading"><label htmlFor="role-title">Target role</label><span>Required</span></div>
-          <input id="role-title" name="roleTitle" type="text" value={roleTitle} onChange={(event) => editInput(setRoleTitle, event.target.value)} maxLength={120} required />
-        </div>
-        <div className="form-field">
-          <div className="field-heading"><label htmlFor="company-name">Company</label><span>Optional</span></div>
-          <input id="company-name" name="companyName" type="text" value={companyName} onChange={(event) => editInput(setCompanyName, event.target.value)} maxLength={160} />
-        </div>
-        <div className="form-field">
-          <div className="field-heading"><label htmlFor="resume-text">Resume</label><span>{resume.length.toLocaleString()} characters</span></div>
-          <div className={`resume-upload${dropActive ? " is-drop-active" : ""}`} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
-            <label className={`button button-outline resume-upload-button${uploadPending || pending ? " disabled" : ""}`} htmlFor="resume-file" aria-disabled={uploadPending || pending}>
-              {uploadPending ? "Reading resume…" : "Upload a file"}
-            </label>
-            <input
-              className="resume-file-input"
-              id="resume-file"
-              type="file"
-              accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
-              onChange={uploadResume}
-              disabled={uploadPending || pending}
-              aria-describedby="resume-upload-hint"
-            />
-            <span id="resume-upload-hint">PDF, DOCX, or TXT · up to 4 MB. Drop a file here or choose one. Scanned PDF OCR uses one monthly request.</span>
+        <div className="analysis-inputs">
+          <div className="form-field">
+            <div className="field-heading"><label htmlFor="role-title">Target role</label><span>Required</span></div>
+            <input id="role-title" name="roleTitle" type="text" value={roleTitle} onChange={(event) => editInput(setRoleTitle, event.target.value)} maxLength={120} required />
           </div>
-          {uploadFeedback && <p className={`upload-feedback ${uploadFeedback.type}`} role={uploadFeedback.type === "error" ? "alert" : "status"}>{uploadFeedback.message}</p>}
-          <textarea id="resume-text" name="resumeText" value={resume} onChange={(event) => editInput(setResume, event.target.value)} minLength={40} maxLength={12000} required aria-describedby="resume-hint" />
-          <div className="field-hint" id="resume-hint"><span>Upload a file or paste the text here. Review extracted text before analyzing.</span><span>{resume.length.toLocaleString()} / 12,000</span></div>
-        </div>
-        <div className="form-field">
-          <div className="field-heading"><label htmlFor="job-text">Job description</label><span>{job.length.toLocaleString()} characters</span></div>
-          <textarea id="job-text" name="jobDescription" value={job} onChange={(event) => editInput(setJob, event.target.value)} minLength={40} maxLength={12000} required aria-describedby="job-hint" />
-          <div className="field-hint" id="job-hint"><span>Paste the specific role you are considering.</span><span>{job.length.toLocaleString()} / 12,000</span></div>
+          <div className="form-field">
+            <div className="field-heading"><label htmlFor="company-name">Company</label><span>Optional</span></div>
+            <input id="company-name" name="companyName" type="text" value={companyName} onChange={(event) => editInput(setCompanyName, event.target.value)} maxLength={160} />
+          </div>
+          <div className="form-field">
+            <div className="field-heading"><label htmlFor="resume-text">Resume</label><span>{resume.length.toLocaleString()} / 12,000</span></div>
+            <textarea id="resume-text" name="resumeText" value={resume} onChange={(event) => editInput(setResume, event.target.value)} minLength={40} maxLength={12000} required aria-describedby="resume-hint" />
+            <div className="field-hint" id="resume-hint"><span>Upload a file or paste the text here. Review extracted text before analyzing.</span></div>
+            <div className={`resume-upload${dropActive ? " is-drop-active" : ""}`} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
+              <label className={`button button-outline resume-upload-button${uploadPending || pending ? " disabled" : ""}`} htmlFor="resume-file" aria-disabled={uploadPending || pending}>
+                {uploadPending ? "Reading resume…" : "Upload a file"}
+              </label>
+              <input
+                className="resume-file-input"
+                id="resume-file"
+                type="file"
+                accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                onChange={uploadResume}
+                disabled={uploadPending || pending}
+                aria-describedby="resume-upload-hint"
+              />
+              <span id="resume-upload-hint">PDF, DOCX, or TXT · up to 4 MB. Drop a file here or choose one. Scanned PDF OCR uses one monthly request.</span>
+            </div>
+            {uploadFeedback && <p className={`upload-feedback ${uploadFeedback.type}`} role={uploadFeedback.type === "error" ? "alert" : "status"}>{uploadFeedback.message}</p>}
+          </div>
+          <div className="form-field">
+            <div className="field-heading"><label htmlFor="job-text">Job description</label><span>{job.length.toLocaleString()} / 12,000</span></div>
+            <textarea id="job-text" name="jobDescription" value={job} onChange={(event) => editInput(setJob, event.target.value)} minLength={40} maxLength={12000} required aria-describedby="job-hint" />
+            <div className="field-hint" id="job-hint"><span>Paste the specific role you are considering.</span></div>
+          </div>
         </div>
         {hasActionError && !analysis && <p className="form-error" role="alert">{state.message}</p>}
-        <div className="form-actions"><p>Each analysis uses 1 monthly request. Your submitted text is sent to Gemini and saved with the report in private history.</p><button className="button button-primary" type="submit" disabled={pending || uploadPending}>{pending || uploadPending ? <span className="analysis-spinner" aria-hidden="true" /> : <Icon name="arrow-right" size={15} />}{pending ? "Analyzing your resume…" : uploadPending ? "Reading resume…" : "Analyze and save report"}</button></div>
+        <p className="analysis-pending" role="status">{pending ? "Comparing the resume with the job description..." : ""}</p>
+        <div className="form-actions"><p><strong>Uses 1 monthly request.</strong> Your submitted text is sent to Gemini and saved with the report in private history.</p><button className="button button-primary" type="submit" disabled={pending || uploadPending}>{pending || uploadPending ? <span className="analysis-spinner" aria-hidden="true" /> : <Icon name="arrow-right" size={15} />}{pending ? "Analyzing your resume…" : uploadPending ? "Reading resume…" : "Analyze and save report"}</button></div>
       </form>
       <aside className="panel how-panel">
         <h2>How this step works</h2>

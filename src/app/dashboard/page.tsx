@@ -44,8 +44,8 @@ export default async function DashboardPage() {
         <Link className="button button-primary" href="/analyze"><Icon name="plus" size={16} /> Start an analysis</Link>
       </header>
       <section className="usage-card" aria-label="Monthly Gemini request limit">
-        <div><div className="usage-label">YOUR MONTHLY USAGE</div><h2>Build a clearer application, one role at a time.</h2><p>Compare the evidence in a resume with the needs of a specific job.</p></div>
-        <div className="usage-meter"><div className="usage-meter-top"><span>Gemini requests</span><span className="usage-count">{usage.available ? `${usage.used} of ${usage.limit} used` : "Usage unavailable"}</span></div><div className="quota-track"><span style={{ width: `${usagePercent}%` }} /></div><p className="usage-reset">{usage.available ? formatQuotaReset(usage.resetsAt) : "Run the usage-limit migration in Supabase."}</p></div>
+        <div><div className="usage-label">YOUR MONTHLY USAGE</div><h2>Monthly analysis allowance</h2><p>Each resume comparison uses one request.</p></div>
+        <div className="usage-meter"><div className="usage-meter-top"><span>Gemini requests</span><span className="usage-count">{usage.available ? `${usage.used} of ${usage.limit} used` : "Usage unavailable"}</span></div><div className="quota-track"><span style={{ width: `${usagePercent}%` }} /></div><p className="usage-reset">{usage.available ? formatQuotaReset(usage.resetsAt) : "Refresh to check your allowance again."}</p></div>
         <Link className="button button-outline" href="/history">View history <Icon name="arrow-right" size={14} /></Link>
       </section>
       <section className="dashboard-stats" aria-label="Your comparison activity">
@@ -66,19 +66,19 @@ export default async function DashboardPage() {
             </Link>)}
           </div>}
         </section>
+        <section className="panel latest-insight">
+          <div className="panel-header"><h2>Latest report insight</h2>{latestReport && <Link href={`/reports/${latestReport.id}`}>Open report</Link>}</div>
+          {analysesResult.error ? <div className="history-empty-state">Your latest report is unavailable right now.</div> : latestReport ? (
+            <div className="dashboard-insight"><span className="report-icon"><Icon name="sparkles" size={16} /></span><div><strong>{latestReport.role_title}{latestReport.company_name ? ` · ${latestReport.company_name}` : ""}</strong><p>{latestReport.summary || "Open the report to review its evidence and recommendations."}</p></div><span className="report-status">{latestReport.match_score}% match</span></div>
+          ) : <div className="history-empty-state">Your saved reports will appear here after you run your first comparison.</div>}
+        </section>
+      </div>
         <section className="panel tips-panel">
           <div className="panel-header"><h2>Make the feedback useful</h2></div>
           <div className="tip-item"><span className="tip-icon"><Icon name="search" size={14} /></span><div><strong>Use a specific job post</strong><p>Generic job titles do not reveal which skills matter for this role.</p></div></div>
           <div className="tip-item"><span className="tip-icon"><Icon name="check" size={14} /></span><div><strong>Keep every claim honest</strong><p>A missing skill is a question to check, not permission to invent experience.</p></div></div>
           <div className="tip-item"><span className="tip-icon"><Icon name="file" size={14} /></span><div><strong>Give enough context</strong><p>Include the bullets that show what you did and what changed.</p></div></div>
         </section>
-      </div>
-      <section className="panel result-section">
-        <div className="panel-header"><h2>Latest report insight</h2>{latestReport && <Link href={`/reports/${latestReport.id}`}>Open report</Link>}</div>
-        {analysesResult.error ? <div className="history-empty-state">Your latest report is unavailable right now.</div> : latestReport ? (
-          <div className="dashboard-insight"><span className="report-icon"><Icon name="sparkles" size={16} /></span><div><strong>{latestReport.role_title}{latestReport.company_name ? ` · ${latestReport.company_name}` : ""}</strong><p>{latestReport.summary || "Open the report to review its evidence and recommendations."}</p></div><span className="report-status">{latestReport.match_score}% match</span></div>
-        ) : <div className="history-empty-state">Your saved reports will appear here after you run your first comparison.</div>}
-      </section>
     </AppShell>
   );
 }
