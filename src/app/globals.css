@@ -5229,6 +5229,143 @@ textarea:focus-visible {
   }
 }
 
+/* Phase 3: make every landing-page explanation readable at a glance. */
+@media screen {
+  .landing-nav-links,
+  .landing-kicker,
+  .landing-secondary-cta,
+  .section-text-link,
+  .honesty-link,
+  .landing-proofline,
+  .sample-product-brand,
+  .sample-product-brand small,
+  .sample-label,
+  .sample-overline,
+  .sample-score small,
+  .sample-summary,
+  .sample-evidence-heading h3,
+  .sample-evidence-heading > span:last-child,
+  .sample-evidence > p strong,
+  .sample-evidence > p span,
+  .sample-report-foot,
+  .sample-version > div:nth-child(2) small,
+  .sample-version > div:nth-child(2) strong,
+  .sample-version-label,
+  .workflow-step-number,
+  .workflow-step p,
+  .workflow-intro > p:not(.landing-kicker),
+  .pricing-intro > p:not(.landing-kicker),
+  .faq-intro > p:not(.landing-kicker),
+  .version-explainer h3,
+  .version-explainer p,
+  .report-detail-caveat,
+  .report-example-top,
+  .example-row-index,
+  .example-row-copy strong,
+  .example-row-copy small,
+  .report-example-bottom,
+  .honesty-copy,
+  .pricing-card-top,
+  .pricing-availability,
+  .pricing-price small,
+  .pricing-description,
+  .pricing-card li,
+  .pricing-link,
+  .faq-item summary,
+  .faq-item > p,
+  .privacy-section > div:nth-child(2) > p:last-child,
+  .privacy-section > a,
+  .footer-brand p,
+  .footer-note,
+  .landing-footer nav,
+  .footer-copyright {
+    font-size: 14px;
+  }
+
+  .sample-summary,
+  .sample-evidence > p span,
+  .workflow-step p,
+  .workflow-intro > p:not(.landing-kicker),
+  .pricing-intro > p:not(.landing-kicker),
+  .faq-intro > p:not(.landing-kicker),
+  .version-explainer p,
+  .report-detail-caveat,
+  .example-row-copy small,
+  .honesty-copy,
+  .pricing-description,
+  .pricing-card li,
+  .faq-item > p,
+  .privacy-section > div:nth-child(2) > p:last-child,
+  .footer-note {
+    font-size: 15px;
+  }
+
+  .dark .landing-page { background: linear-gradient(145deg, #14221b, var(--background) 60%, #111a16); }
+  .dark .landing-hero h1,
+  .dark .workflow-intro h2,
+  .dark .report-detail-heading h2,
+  .dark .honesty-inner h2,
+  .dark .pricing-intro h2,
+  .dark .faq-intro h2 { color: var(--foreground); }
+  .dark .landing-hero-description,
+  .dark .landing-proofline,
+  .dark .sample-summary,
+  .dark .sample-report-foot,
+  .dark .workflow-step p,
+  .dark .workflow-intro > p:not(.landing-kicker),
+  .dark .version-explainer p,
+  .dark .report-detail-caveat,
+  .dark .honesty-copy,
+  .dark .pricing-description,
+  .dark .pricing-card li,
+  .dark .faq-item > p,
+  .dark .privacy-section > div:nth-child(2) > p:last-child { color: var(--muted); }
+  .dark .sample-report,
+  .dark .sample-version,
+  .dark .report-example-panel,
+  .dark .pricing-card,
+  .dark .privacy-section { border-color: var(--glass-border); background: var(--glass-surface); color: var(--foreground); }
+  .dark .sample-evidence { border-color: var(--border); background: rgba(23, 34, 29, 0.82); }
+  .dark .sample-evidence-heading h3,
+  .dark .sample-evidence > p strong,
+  .dark .sample-version > div:nth-child(2) strong,
+  .dark .example-row-copy strong,
+  .dark .faq-item summary { color: var(--foreground); }
+  .dark .sample-overline,
+  .dark .sample-evidence > p span,
+  .dark .sample-score small,
+  .dark .sample-version > div:nth-child(2) small,
+  .dark .sample-version-label,
+  .dark .example-row-copy small { color: var(--muted); }
+  .dark .pricing-pro { background: linear-gradient(145deg, #23382b, #1d2a24); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-motion-ready .landing-hero-copy,
+  .landing-motion-ready .sample-report,
+  .landing-motion-ready .sample-version {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 620ms ease-out, transform 720ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+  .landing-motion-ready .sample-report { transform: translateY(16px) rotate(0.4deg); }
+  .landing-motion-ready .sample-version { transition-delay: 150ms; }
+  .landing-motion-ready .landing-hero-copy.is-visible,
+  .landing-motion-ready .sample-version.is-visible { opacity: 1; transform: translateY(0); }
+  .landing-motion-ready .sample-report.is-visible { opacity: 1; transform: translateY(0) rotate(0.4deg); }
+  .workflow-step { transition: border-color 240ms ease, background-color 240ms ease, transform 300ms ease; }
+  .workflow-step.is-visible { transform: translateX(0); }
+  .workflow-step.is-current { border-color: color-mix(in srgb, var(--green) 55%, var(--border)); background: color-mix(in srgb, var(--mint) 46%, transparent); }
+  .workflow-step.is-current .workflow-step-number { color: var(--green); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-motion-ready .landing-hero-copy,
+  .landing-motion-ready .sample-report,
+  .landing-motion-ready .sample-version,
+  .workflow-step { opacity: 1; transform: none; transition: none; }
+}
+
 /* Phase 2: readable type across themes and a deliberate warm-dark palette. */
 :root {
   --text-body: 15px;

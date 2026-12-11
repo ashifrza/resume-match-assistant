@@ -15,6 +15,7 @@ import {
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LandingNavigation } from "@/components/landing-navigation";
+import { LandingMotion } from "@/components/landing-motion";
 
 const steps = [
   {
@@ -71,7 +72,7 @@ function SampleReport() {
               <h2>Evidence match</h2>
             </div>
             <div className="sample-score" role="img" aria-label="Sample evidence match score, 72 out of 100">
-              <span>72</span><small>OUT OF 100</small>
+              <span data-score-value="72" aria-hidden="true">72</span><small>OUT OF 100</small>
             </div>
           </div>
           <p className="sample-summary">The resume supports the role’s SQL and reporting needs. Dashboard ownership and experimentation need a closer look.</p>
@@ -102,6 +103,7 @@ function SampleReport() {
 export default function Home() {
   return (
     <main className="landing-page">
+      <LandingMotion />
       <LandingNavigation>
         <Brand />
         <nav className="landing-nav-links" aria-label="Main navigation">
