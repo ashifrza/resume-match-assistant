@@ -22,6 +22,7 @@ export async function AppShell({ active, children, userEmail, usage: providedUsa
 
   return (
     <div className="app-layout">
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <aside className="sidebar">
         <div className="sidebar-brand-row"><Brand /><ThemeToggle /></div>
         <span className="nav-label">Workspace</span>
@@ -48,7 +49,7 @@ export async function AppShell({ active, children, userEmail, usage: providedUsa
       <main className="app-main">
         <div className="mobile-topbar"><Brand /><div className="mobile-topbar-actions"><ThemeToggle /><Link className="button button-small button-dark" href="/analyze"><Icon name="plus" size={15} /> New</Link></div></div>
         <div className="demo-banner"><Icon name="shield" size={14} />{usage.available ? ` Gemini analysis is limited to ${usage.limit} requests per account each UTC month.` : " Run the monthly usage-limit migration in Supabase before submitting another AI analysis."}</div>
-        <div className="app-content">{children}</div>
+        <div className="app-content" id="main-content" tabIndex={-1}>{children}</div>
         <nav className="mobile-nav" aria-label="Workspace">
           {navigation.map((item) => <Link key={item.key} href={item.href} className={active === item.key ? "active" : undefined} aria-current={active === item.key ? "page" : undefined}><Icon name={item.icon} size={17} /><span>{item.label}</span></Link>)}
         </nav>

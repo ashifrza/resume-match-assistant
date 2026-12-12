@@ -106,6 +106,7 @@ function SampleReport() {
 export default function Home() {
   return (
     <main className="landing-page">
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <LandingMotion />
       <LandingNavigation>
         <Brand />
@@ -117,7 +118,7 @@ export default function Home() {
         </nav>
       </LandingNavigation>
 
-      <section className="landing-hero page-container">
+      <section className="landing-hero page-container" id="main-content" tabIndex={-1}>
         <div className="landing-hero-copy">
           <p className="landing-kicker"><span />RESUME FEEDBACK WITH RECEIPTS</p>
           <h1>See how your resume <em>fits the role.</em></h1>

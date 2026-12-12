@@ -14,6 +14,8 @@ const deleteMessages: Record<string, string> = {
   signout: "We could not end your active sessions, so the account was kept. Try again.",
 };
 
+export const metadata = { title: "Account settings" };
+
 export default async function SettingsPage({ searchParams }: { searchParams: SettingsSearchParams }) {
   const [user, usage, params] = await Promise.all([
     requireUser("/settings"),

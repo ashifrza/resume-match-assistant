@@ -3,6 +3,8 @@ import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { hasSupabaseConfig } from "@/lib/supabase/env";
 
+export const metadata = { title: "Project setup" };
+
 export default function SetupPage() {
   const configured = hasSupabaseConfig();
 

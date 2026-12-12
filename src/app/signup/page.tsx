@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 
 type SearchParams = Promise<{ error?: string; message?: string }>;
 
+export const metadata = { title: "Create an account" };
+
 export default async function SignupPage({
   searchParams,
 }: {

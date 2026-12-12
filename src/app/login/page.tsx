@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 
 type SearchParams = Promise<{ error?: string; message?: string; next?: string }>;
 
+export const metadata = { title: "Sign in" };
+
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   if (!hasSupabaseConfig()) redirect("/setup");
   const params = await searchParams;

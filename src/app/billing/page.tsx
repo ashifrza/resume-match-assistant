@@ -31,6 +31,8 @@ type BillingSearchParams = Promise<{
   portal?: string | string[];
 }>;
 
+export const metadata = { title: "Plan and billing" };
+
 export default async function BillingPage({
   searchParams,
 }: {

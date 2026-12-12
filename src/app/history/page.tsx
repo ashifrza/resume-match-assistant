@@ -29,6 +29,8 @@ function quotePostgrestTerm(value: string) {
   return `"%${escaped}%"`;
 }
 
+export const metadata = { title: "Report history" };
+
 export default async function HistoryPage({ searchParams }: { searchParams: HistorySearchParams }) {
   const params = await searchParams;
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";

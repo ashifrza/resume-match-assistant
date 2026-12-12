@@ -168,11 +168,32 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-button:focus-visible,
-a:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid rgba(38, 118, 98, 0.35);
+:focus-visible {
+  outline: 3px solid var(--green);
   outline-offset: 3px;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: 12px;
+  left: 12px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  transform: translateY(calc(-100% - 24px));
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+#main-content { scroll-margin-top: 96px; }
+
+@media print {
+  .skip-link { display: none; }
 }
 
 .page-container {
@@ -757,7 +778,6 @@ textarea:focus-visible {
 
 .landing-footer p {
   margin: 0;
-  font-size: 11px;
 }
 
 .app-layout {
@@ -1761,8 +1781,9 @@ textarea:focus-visible {
 }
 
 .history-search:focus-within {
-  border-color: #8db29c;
-  box-shadow: 0 0 0 3px rgb(48 113 83 / 9%);
+  border-color: var(--green);
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
 }
 
 .history-search input {
@@ -2080,8 +2101,8 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #66826c;
-  font-size: 9px;
+  color: var(--green);
+  font-size: var(--text-secondary);
   font-weight: 800;
   letter-spacing: 0.13em;
 }
@@ -2132,8 +2153,8 @@ textarea:focus-visible {
 }
 
 .auth-form input:focus {
-  border-color: #75a08c;
-  outline: 3px solid rgba(65, 128, 96, 0.12);
+  border-color: var(--green);
+  outline: 3px solid var(--green);
 }
 
 .auth-form .button {
@@ -2146,7 +2167,7 @@ textarea:focus-visible {
   border: 1px solid;
   border-radius: 8px;
   margin: 0 0 17px;
-  font-size: 11px;
+  font-size: var(--text-secondary);
   line-height: 1.5;
 }
 
@@ -2171,6 +2192,13 @@ textarea:focus-visible {
   margin: 18px 0 0;
   color: #7a8780;
   font-size: 10px;
+}
+
+@media (max-width: 480px) {
+  .auth-footnote {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .auth-footnote a,
@@ -2204,17 +2232,18 @@ textarea:focus-visible {
   gap: 13px;
   padding-left: 21px;
   color: #65736b;
-  font-size: 11px;
+  font-size: var(--text-secondary);
   line-height: 1.6;
 }
 
 .setup-steps code,
 .setup-note code {
+  font-size: var(--text-secondary);
   padding: 2px 5px;
   border-radius: 4px;
   color: #496254;
   background: #f0f4ed;
-  font-size: 0.95em;
+  overflow-wrap: anywhere;
 }
 
 .setup-note {
@@ -2594,7 +2623,7 @@ textarea:focus-visible {
 .footer-brand .brand { font-size: 16px; }
 .footer-brand .brand-mark { width: 30px; height: 30px; }
 .footer-brand p { margin: 6px 0 0 40px; color: #87938b; font-size: 9px; }
-.footer-note { color: #738078; font-size: 11px; }
+.footer-note { color: var(--muted); font-size: var(--text-secondary); }
 .landing-footer nav { display: flex; gap: 18px; color: #586b60; font-size: 10px; font-weight: 650; }
 .landing-footer nav a:hover { color: var(--green); }
 .footer-copyright { grid-column: 1 / -1; color: #8a958e; font-size: 9px; }
@@ -2787,7 +2816,7 @@ textarea:focus-visible {
 }
 
 @media (max-width: 420px) {
-  .landing-nav-inner > .brand { font-size: 13px; }
+  .landing-nav-inner > .brand { font-size: var(--text-secondary); }
   .landing-nav-inner > .brand .brand-mark { width: 27px; height: 27px; }
   .landing-nav-links { gap: 8px; }
   .landing-signin { font-size: 10px; }
@@ -5012,7 +5041,7 @@ textarea:focus-visible {
     font-size: 15px;
   }
   .form-field textarea { min-height: 210px; line-height: 1.7; }
-  .form-field input:focus, .form-field textarea:focus { border-color: var(--green); outline: 3px solid color-mix(in srgb, var(--green) 18%, transparent); }
+  .form-field input:focus, .form-field textarea:focus { border-color: var(--green); outline: 3px solid var(--green); }
   .form-field textarea::placeholder { color: var(--muted); }
   .field-hint { color: var(--muted); font-size: 12px; }
   .resume-upload { padding: 13px; border: 1px dashed var(--border); border-radius: 13px; background: var(--surface); transition: border-color 160ms ease, background 160ms ease; }
@@ -5124,7 +5153,7 @@ textarea:focus-visible {
   .auth-copy { color: var(--muted); font-size: 14px; }
   .auth-form { gap: 17px; }
   .auth-form label { color: var(--foreground); font-size: 13px; }
-  .auth-form input { min-height: 48px; border-color: var(--border); border-radius: 11px; color: var(--foreground); background: var(--surface); font-size: 15px; }
+  .auth-form input { min-height: 48px; border-color: var(--border); border-radius: 11px; color: var(--foreground); background: var(--surface); font-size: 16px; }
   .auth-form .button { min-height: 49px; }
   .auth-top-actions > a, .auth-footnote, .auth-privacy { color: var(--muted); }
   .auth-footer { margin: 15px 0 0; color: var(--muted); font-size: 11px; text-align: center; }

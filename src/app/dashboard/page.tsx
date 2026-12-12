@@ -14,6 +14,8 @@ type DashboardAnalysisRow = {
   summary: string | null;
 };
 
+export const metadata = { title: "Dashboard" };
+
 export default async function DashboardPage() {
   const [user, usage, analysesResult] = await Promise.all([
     requireUser("/dashboard"),

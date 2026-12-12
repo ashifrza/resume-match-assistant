@@ -48,6 +48,7 @@ export function AuthPanel({
 
   return (
     <main className="auth-page">
+      <a className="skip-link" href="#main-content">Skip to form</a>
       <aside className="auth-brand-panel">
         <Brand />
         <div className="auth-brand-copy">
@@ -63,7 +64,7 @@ export function AuthPanel({
       </aside>
       <section className="auth-content">
         <div className="auth-top"><div className="auth-top-actions"><ThemeToggle /><Link href="/">Back to home</Link></div></div>
-        <section className="auth-card">
+        <section className="auth-card" id="main-content" tabIndex={-1}>
         <div className="auth-eyebrow"><span className="eyebrow-dot" />{content.eyebrow}</div>
         <h1>{content.title}</h1>
         <p className="auth-copy">{content.copy}</p>

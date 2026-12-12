@@ -9,6 +9,8 @@ type AnalyzeSearchParams = Promise<{ from?: string | string[] }>;
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+export const metadata = { title: "New analysis" };
+
 export default async function AnalyzePage({ searchParams }: { searchParams: AnalyzeSearchParams }) {
   const params = await searchParams;
   const sourceId = typeof params.from === "string" && uuidPattern.test(params.from) ? params.from : null;

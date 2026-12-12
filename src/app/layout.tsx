@@ -25,7 +25,10 @@ const mono = Roboto_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Resume Match Assistant",
+  title: {
+    default: "Matchwise | Resume Match Assistant",
+    template: "%s | Matchwise",
+  },
   description: "Compare a resume with a job description and review evidence-based suggestions.",
 };
 

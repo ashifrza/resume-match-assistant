@@ -164,6 +164,8 @@ function getSkillChanges(current: EvidencePoint[], previous: EvidencePoint[]) {
   };
 }
 
+export const metadata = { title: "Resume match report" };
+
 export default async function ReportPage({
   params,
 }: {

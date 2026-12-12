@@ -7,7 +7,7 @@ function LoadingBar({ className = "" }: { className?: string }) {
 export function WorkspaceLoading() {
   return (
     <div className="app-layout route-loading" role="status" aria-busy="true" aria-label="Loading workspace page">
-      <aside className="sidebar route-loading-sidebar" aria-hidden="true">
+      <aside className="sidebar route-loading-sidebar" aria-hidden="true" inert>
         <Brand />
         <LoadingBar className="route-loading-nav-label" />
         <div className="route-loading-nav"><LoadingBar /><LoadingBar /><LoadingBar /><LoadingBar /></div>
