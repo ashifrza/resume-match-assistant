@@ -21,18 +21,21 @@ const steps = [
   {
     number: "01",
     title: "Bring both sides",
+    example: "The role asks for dashboards. Your resume mentions a weekly sales report.",
     text: "Paste your resume and the job post. Upload a PDF, DOCX, or text file if that is easier.",
     Icon: Upload,
   },
   {
     number: "02",
     title: "Compare the evidence",
+    example: "SQL reporting is supported. Dashboard ownership is still unclear.",
     text: "Matchwise checks the role against what your resume actually says, not what it guesses you might know.",
     Icon: SearchCheck,
   },
   {
     number: "03",
     title: "Choose what to improve",
+    example: "Did you build the dashboard? If so, name the tool and who used it.",
     text: "Review the strengths, gaps, and questions worth answering before you tailor your application.",
     Icon: MessageSquareText,
   },
@@ -72,7 +75,7 @@ function SampleReport() {
               <h2>Evidence match</h2>
             </div>
             <div className="sample-score" role="img" aria-label="Sample evidence match score, 72 out of 100">
-              <span data-score-value="72" aria-hidden="true">72</span><small>OUT OF 100</small>
+              <span data-score-value="72" aria-hidden="true">72</span><small>/ 100</small>
             </div>
           </div>
           <p className="sample-summary">The resume supports the role’s SQL and reporting needs. Dashboard ownership and experimentation need a closer look.</p>
@@ -129,22 +132,30 @@ export default function Home() {
       </section>
 
       <section className="workflow-section" id="how-it-works">
-        <div className="page-container workflow-layout">
-          <div className="workflow-intro">
-            <p className="landing-kicker">THREE STEPS, ONE CLEARER DRAFT</p>
-            <h2>From job post to useful next step.</h2>
-            <p>Matchwise compares the words on both sides, then gives you a report you can question and use.</p>
-            <Link href="/analyze" className="section-text-link">Start a comparison <ArrowRight size={15} /></Link>
+        <div className="workflow-track">
+          <div className="page-container workflow-layout">
+            <div className="workflow-intro">
+              <p className="landing-kicker">THREE STEPS, ONE CLEARER DRAFT</p>
+              <h2>From job post to useful next step.</h2>
+              <p>Matchwise compares the words on both sides, then gives you a report you can question and use.</p>
+              <div className="workflow-example">
+                <strong>From the sample report</strong>
+                <div>
+                  {steps.map(({ number, example }) => <p key={number}>{example}</p>)}
+                </div>
+              </div>
+              <Link href="/analyze" className="section-text-link">Start a comparison <ArrowRight size={15} /></Link>
+            </div>
+            <ol className="workflow-steps">
+              {steps.map(({ number, title, text, Icon }) => (
+                <li className="workflow-step" key={number}>
+                  <span className="workflow-step-number">{number}</span>
+                  <span className="workflow-step-icon"><Icon size={19} strokeWidth={1.7} /></span>
+                  <div><h3>{title}</h3><p>{text}</p></div>
+                </li>
+              ))}
+            </ol>
           </div>
-          <ol className="workflow-steps">
-            {steps.map(({ number, title, text, Icon }) => (
-              <li className="workflow-step" key={number}>
-                <span className="workflow-step-number">{number}</span>
-                <span className="workflow-step-icon"><Icon size={19} strokeWidth={1.7} /></span>
-                <div><h3>{title}</h3><p>{text}</p></div>
-              </li>
-            ))}
-          </ol>
         </div>
       </section>
 

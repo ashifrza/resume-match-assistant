@@ -2470,7 +2470,7 @@ textarea:focus-visible {
 .sample-role-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .sample-overline { color: #70827a; font-size: 8px; font-weight: 800; letter-spacing: 0.12em; }
 .sample-role-line h2 { margin: 8px 0 0; color: #233830; font-family: var(--font-fraunces), Georgia, serif; font-size: 24px; font-weight: 520; letter-spacing: -0.035em; }
-.sample-score { width: 78px; height: 78px; display: flex; flex: 0 0 78px; flex-direction: column; align-items: center; justify-content: center; border: 4px solid transparent; border-radius: 50%; color: #225443; background: linear-gradient(#fbfcf7, #fbfcf7) padding-box, conic-gradient(#4b8c69 0 72%, #dae6d9 72% 100%) border-box; font-family: var(--font-roboto-mono), monospace; }
+.sample-score { width: 78px; height: 78px; display: flex; flex: 0 0 78px; flex-direction: column; align-items: center; justify-content: center; border: 4px solid transparent; border-radius: 50%; color: #225443; background: linear-gradient(#fbfcf7, #fbfcf7) padding-box, conic-gradient(#4b8c69 0 var(--score, 72%), #dae6d9 var(--score, 72%) 100%) border-box; font-family: var(--font-roboto-mono), monospace; }
 .sample-score > span { font-size: 25px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .sample-score small { margin-top: 5px; color: #74847b; font-size: 6px; font-weight: 700; letter-spacing: 0.08em; }
 .sample-summary { max-width: 510px; margin: 16px 0 18px; color: #586a61; font-size: 12px; line-height: 1.65; }
@@ -2642,7 +2642,7 @@ textarea:focus-visible {
 .dark .sample-summary,
 .dark .sample-evidence > p span,
 .dark .sample-version > div:nth-child(2) small { color: var(--muted); }
-.dark .sample-score { color: #c7ebd3; background: linear-gradient(#1a2a21, #1a2a21) padding-box, conic-gradient(#80c6a7 0 72%, #34463a 72% 100%) border-box; }
+.dark .sample-score { color: #c7ebd3; background: linear-gradient(#1a2a21, #1a2a21) padding-box, conic-gradient(#80c6a7 0 var(--score, 72%), #34463a var(--score, 72%) 100%) border-box; }
 .dark .sample-evidence { border-color: var(--border); background: rgba(23, 34, 29, 0.65); }
 .dark .sample-evidence > p { border-color: var(--border); }
 .dark .sample-version-icon,
@@ -5340,30 +5340,82 @@ textarea:focus-visible {
   .dark .pricing-pro { background: linear-gradient(145deg, #23382b, #1d2a24); }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .landing-motion-ready .landing-hero-copy,
-  .landing-motion-ready .sample-report,
-  .landing-motion-ready .sample-version {
-    opacity: 0;
-    transform: translateY(16px);
-    transition: opacity 620ms ease-out, transform 720ms cubic-bezier(0.2, 0.75, 0.25, 1);
+/* Leave room for the sticky navigation on direct links and keyboard jumps. */
+.landing-page :is(#sample-report, #how-it-works, #plans) { scroll-margin-top: 88px; }
+.workflow-step-number { color: var(--muted); }
+.sample-score small { color: var(--muted); line-height: 1; letter-spacing: 0; }
+.sample-report-wrap { padding-bottom: 64px; }
+.sample-version > div:nth-child(2) em { font-size: 14px; }
+.landing-nav-links .landing-signin { font-size: 14px; }
+@media (max-width: 560px) {
+  .sample-product-brand small { display: none; }
+  .sample-report-header { gap: 8px; }
+  .sample-label { letter-spacing: 0; }
+  .sample-version { max-width: 100%; gap: 8px; }
+  .sample-version-label { display: none; }
+  .sample-score { width: 74px; height: 74px; flex-basis: 74px; }
+}
+.workflow-example {
+  display: none;
+  gap: 6px;
+  margin-top: 22px;
+  padding: 15px 18px;
+  border-left: 3px solid var(--green);
+  border-radius: 0 14px 14px 0;
+  background: var(--mint);
+}
+.workflow-example strong { color: var(--green); font-size: 14px; }
+.workflow-example > div { display: grid; }
+.workflow-example p {
+  grid-area: 1 / 1;
+  margin: 0;
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 1.6;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+.workflow-example p.is-current { visibility: visible; opacity: 1; transform: none; }
+
+/* Reserve the scroll distance before hydration so refresh and Back keep their anchors. */
+@media (min-width: 1024px) and (min-height: 720px) and (prefers-reduced-motion: no-preference) {
+  .workflow-track::after { content: ""; display: block; height: 80vh; }
+  .workflow-layout { position: sticky; top: max(100px, 50vh - 205px); }
+  .workflow-example { display: grid; }
+  .workflow-example > div:not(:has(.is-current)) p:first-child {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
   }
-  .landing-motion-ready .sample-report { transform: translateY(16px) rotate(0.4deg); }
-  .landing-motion-ready .sample-version { transition-delay: 150ms; }
-  .landing-motion-ready .landing-hero-copy.is-visible,
-  .landing-motion-ready .sample-version.is-visible { opacity: 1; transform: translateY(0); }
-  .landing-motion-ready .sample-report.is-visible { opacity: 1; transform: translateY(0) rotate(0.4deg); }
-  .workflow-step { transition: border-color 240ms ease, background-color 240ms ease, transform 300ms ease; }
-  .workflow-step.is-visible { transform: translateX(0); }
-  .workflow-step.is-current { border-color: color-mix(in srgb, var(--green) 55%, var(--border)); background: color-mix(in srgb, var(--mint) 46%, transparent); }
-  .workflow-step.is-current .workflow-step-number { color: var(--green); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .landing-motion-ready .landing-hero-copy,
-  .landing-motion-ready .sample-report,
-  .landing-motion-ready .sample-version,
-  .workflow-step { opacity: 1; transform: none; transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .workflow-step {
+    transition: border-color 220ms ease-out, background-color 220ms ease-out;
+  }
+  .workflow-step-icon {
+    transition: color 200ms ease-out, background-color 200ms ease-out, transform 220ms ease-out;
+  }
+  .workflow-step[aria-current="step"] {
+    border-top-color: var(--green);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--mint) 70%, transparent) 25%, transparent);
+  }
+  .workflow-step[aria-current="step"] .workflow-step-number { color: var(--green); }
+  .workflow-step[aria-current="step"] .workflow-step-icon {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    transform: translateY(-2px);
+  }
+  .landing-page :is(.section-text-link, .pricing-link, .landing-primary-cta) svg {
+    transition: transform 180ms ease-out;
+  }
+  .landing-page :is(.section-text-link, .pricing-link, .landing-primary-cta):is(:focus-visible, :hover) svg {
+    transform: translateX(3px);
+  }
+  .landing-page .landing-primary-cta:active { transform: scale(.98); }
 }
 
 /* Phase 2: readable type across themes and a deliberate warm-dark palette. */
