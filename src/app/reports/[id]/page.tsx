@@ -151,16 +151,31 @@ function getScoreMessage(score: number) {
 }
 
 function getSkillNames(items: EvidencePoint[]) {
-  return [...new Map(items.map((item) => [item.skill.trim().toLocaleLowerCase(), item.skill.trim()])).values()];
+  return [
+    ...new Map(
+      items.map((item) => [
+        item.skill.trim().toLocaleLowerCase(),
+        item.skill.trim(),
+      ]),
+    ).values(),
+  ];
 }
 
 function getSkillChanges(current: EvidencePoint[], previous: EvidencePoint[]) {
   const currentNames = getSkillNames(current);
-  const previousKeys = new Set(getSkillNames(previous).map((skill) => skill.toLocaleLowerCase()));
-  const currentKeys = new Set(currentNames.map((skill) => skill.toLocaleLowerCase()));
+  const previousKeys = new Set(
+    getSkillNames(previous).map((skill) => skill.toLocaleLowerCase()),
+  );
+  const currentKeys = new Set(
+    currentNames.map((skill) => skill.toLocaleLowerCase()),
+  );
   return {
-    added: currentNames.filter((skill) => !previousKeys.has(skill.toLocaleLowerCase())),
-    removed: getSkillNames(previous).filter((skill) => !currentKeys.has(skill.toLocaleLowerCase())),
+    added: currentNames.filter(
+      (skill) => !previousKeys.has(skill.toLocaleLowerCase()),
+    ),
+    removed: getSkillNames(previous).filter(
+      (skill) => !currentKeys.has(skill.toLocaleLowerCase()),
+    ),
   };
 }
 
@@ -216,7 +231,9 @@ export default async function ReportPage({
     report.source_analysis_id
       ? versionClient
           .from("resume_analyses")
-          .select("id, role_title, company_name, created_at, match_score, strengths, skill_gaps")
+          .select(
+            "id, role_title, company_name, created_at, match_score, strengths, skill_gaps",
+          )
           .eq("id", report.source_analysis_id)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
@@ -282,24 +299,160 @@ export default async function ReportPage({
           </section>
         ) : (
           <>
-            {((report.source_analysis_id && source) || childVersions.length > 0) && <section className="report-version-card" aria-labelledby="report-version-title">
-              <div className="report-version-heading">
-                <span className="report-version-icon"><Icon name="history" size={17} /></span>
-                <div><p className="report-eyebrow">REPORT VERSION</p><h2 id="report-version-title">{source ? "Compared with an earlier report" : "Reports based on this comparison"}</h2>{source ? <p>Based on <Link href={`/reports/${source.id}`}>{source.role_title}{source.company_name ? ` at ${source.company_name}` : ""}</Link>, saved {new Date(source.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}.</p> : <p>This report is the starting point for the later runs listed below.</p>}</div>
-              </div>
-              {source && <><div className="report-version-metrics">
-                <div><span>Report score</span><strong className="score-value">{source.match_score ?? "—"} <small>→</small> {report.match_score ?? "—"}</strong></div>
-                <div><span>Evidence match score change</span><strong className="score-value">{source.match_score === null || report.match_score === null ? "—" : `${report.match_score - source.match_score > 0 ? "+" : ""}${report.match_score - source.match_score} points`}</strong></div>
-              </div>
-              {(() => {
-                const strengthChanges = getSkillChanges(strengths, Array.isArray(source.strengths) ? source.strengths.filter(isEvidencePoint) : []);
-                const gapChanges = getSkillChanges(skillGaps, Array.isArray(source.skill_gaps) ? source.skill_gaps.filter(isEvidencePoint) : []);
-                const renderChange = (label: string, changes: { added: string[]; removed: string[] }) => <div className="report-version-change"><h3>{label}</h3><p><strong>Now listed:</strong> {changes.added.length ? changes.added.join(", ") : "No new items"}</p><p><strong>No longer listed:</strong> {changes.removed.length ? changes.removed.join(", ") : "No items removed"}</p></div>;
-                return <div className="report-version-changes">{renderChange("Resume evidence", strengthChanges)}{renderChange("Requirements to check", gapChanges)}</div>;
-              })()}
-              <p className="report-version-note">These are differences between AI reports. Wording, scores, and listed skills can vary between runs; they do not prove a change in your abilities.</p></>}
-              {childVersions.length > 0 && <div className="report-version-list"><h3>Direct re-runs</h3>{childVersions.map((version) => <Link className="report-version-link" href={`/reports/${version.id}`} key={version.id}><span><strong>{version.role_title}{version.company_name ? ` at ${version.company_name}` : ""}</strong><small>Saved {new Date(version.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</small></span><span>{version.match_score === null ? "Draft" : `${version.match_score}/100`}<Icon name="arrow-right" size={14} /></span></Link>)}</div>}
-            </section>}
+            {((report.source_analysis_id && source) ||
+              childVersions.length > 0) && (
+              <section
+                className="report-version-card"
+                aria-labelledby="report-version-title"
+              >
+                <div className="report-version-heading">
+                  <span className="report-version-icon">
+                    <Icon name="history" size={17} />
+                  </span>
+                  <div>
+                    <p className="report-eyebrow">REPORT VERSION</p>
+                    <h2 id="report-version-title">
+                      {source
+                        ? "Compared with an earlier report"
+                        : "Reports based on this comparison"}
+                    </h2>
+                    {source ? (
+                      <p>
+                        Based on{" "}
+                        <Link href={`/reports/${source.id}`}>
+                          {source.role_title}
+                          {source.company_name
+                            ? ` at ${source.company_name}`
+                            : ""}
+                        </Link>
+                        , saved{" "}
+                        {new Date(source.created_at).toLocaleDateString(
+                          "en-US",
+                          {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                            timeZone: "UTC",
+                          },
+                        )}
+                        .
+                      </p>
+                    ) : (
+                      <p>
+                        This report is the starting point for the later runs
+                        listed below.
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {source && (
+                  <>
+                    <div className="report-version-metrics">
+                      <div>
+                        <span>Report score</span>
+                        <strong className="score-value">
+                          {source.match_score ?? "—"} <small>→</small>{" "}
+                          {report.match_score ?? "—"}
+                        </strong>
+                      </div>
+                      <div>
+                        <span>Evidence match score change</span>
+                        <strong className="score-value">
+                          {source.match_score === null ||
+                          report.match_score === null
+                            ? "—"
+                            : `${report.match_score - source.match_score > 0 ? "+" : ""}${report.match_score - source.match_score} points`}
+                        </strong>
+                      </div>
+                    </div>
+                    {(() => {
+                      const strengthChanges = getSkillChanges(
+                        strengths,
+                        Array.isArray(source.strengths)
+                          ? source.strengths.filter(isEvidencePoint)
+                          : [],
+                      );
+                      const gapChanges = getSkillChanges(
+                        skillGaps,
+                        Array.isArray(source.skill_gaps)
+                          ? source.skill_gaps.filter(isEvidencePoint)
+                          : [],
+                      );
+                      const renderChange = (
+                        label: string,
+                        changes: { added: string[]; removed: string[] },
+                      ) => (
+                        <div className="report-version-change">
+                          <h3>{label}</h3>
+                          <p>
+                            <strong>Now listed:</strong>{" "}
+                            {changes.added.length
+                              ? changes.added.join(", ")
+                              : "No new items"}
+                          </p>
+                          <p>
+                            <strong>No longer listed:</strong>{" "}
+                            {changes.removed.length
+                              ? changes.removed.join(", ")
+                              : "No items removed"}
+                          </p>
+                        </div>
+                      );
+                      return (
+                        <div className="report-version-changes">
+                          {renderChange("Resume evidence", strengthChanges)}
+                          {renderChange("Requirements to check", gapChanges)}
+                        </div>
+                      );
+                    })()}
+                    <p className="report-version-note">
+                      These are differences between AI reports. Wording, scores,
+                      and listed skills can vary between runs; they do not prove
+                      a change in your abilities.
+                    </p>
+                  </>
+                )}
+                {childVersions.length > 0 && (
+                  <div className="report-version-list">
+                    <h3>Direct re-runs</h3>
+                    {childVersions.map((version) => (
+                      <Link
+                        className="report-version-link"
+                        href={`/reports/${version.id}`}
+                        key={version.id}
+                      >
+                        <span>
+                          <strong>
+                            {version.role_title}
+                            {version.company_name
+                              ? ` at ${version.company_name}`
+                              : ""}
+                          </strong>
+                          <small>
+                            Saved{" "}
+                            {new Date(version.created_at).toLocaleDateString(
+                              "en-US",
+                              {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                                timeZone: "UTC",
+                              },
+                            )}
+                          </small>
+                        </span>
+                        <span>
+                          {version.match_score === null
+                            ? "Draft"
+                            : `${version.match_score}/100`}
+                          <Icon name="arrow-right" size={14} />
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
             <section
               className={`report-overview report-overview-${scoreMessage.tone}`}
               aria-label="Match overview"
