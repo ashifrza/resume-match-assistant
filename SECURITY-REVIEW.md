@@ -26,7 +26,13 @@ This review covers the repository, local configuration, an existing local produc
 - [Quota functions](supabase/migrations/20261204000000_add_plan_aware_analysis_quota.sql) use the signed-in account and an atomic monthly counter. The source defines 5 Free or 50 qualifying Pro requests per UTC month. The [version trigger](supabase/migrations/20261208000000_add_report_version_tracking.sql) checks common ownership.
 - In a signed-out local production run, `/`, `/login` and `/setup` returned 200. The dashboard response streamed a login redirect with HTTP 200 and private, no-store caching. History export returned 401. The successful export code sets private, no-store and nosniff. No signed-in customer records were accessed for this review.
 
-### Dependency snapshot
+### Dependency follow-up · 14 December 2026
+
+The five tooling advisories below are resolved in [pnpm-lock.yaml](pnpm-lock.yaml). ESLint now resolves cross-spawn 7.1.2. Updating typescript-eslint to 8.75.0 brought in minimatch 11.0.12 within the parser's supported range. Direct dependencies and overrides are unchanged.
+
+After a frozen install, `pnpm audit` and `pnpm audit --prod` each reported zero known vulnerabilities. Typecheck, lint and the production build passed. [ESLint 9 has reached end of life](https://eslint.org/version-support/). Review plugin compatibility before upgrading ESLint to a supported major version.
+
+### Original dependency snapshot
 
 The registry audit and `pnpm why` traced the findings to [development tooling](package.json). Counts refer to advisories, not distinct packages. These are the audit's reported fix ranges, not tested upgrades.
 
