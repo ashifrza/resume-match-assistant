@@ -138,6 +138,24 @@ History has a private JSON export containing all of the signed-in user's saved r
 
 Account settings lets a signed-in user permanently delete their Supabase account and saved app data after entering the exact confirmation phrase and their account email. Deletion requires the server-only `SUPABASE_SECRET_KEY`; the app first ends all active sessions. If a Stripe subscription is linked, the user must cancel it and wait for its status to sync as canceled before deletion. The existing foreign keys delete the user's reports and local subscription row; no migration is needed.
 
+## Browser tests
+
+Run these from the project root with Chrome installed. For Edge, set `$env:E2E_BROWSER = "msedge"` in PowerShell. Use the same local environment for build and test, with `NEXT_PUBLIC_APP_URL=http://localhost:3000`, the Supabase connection settings and a Stripe **test** key. Stop any server on port 3000 first. The suite starts and stops its own production server on loopback.
+
+```sh
+pnpm build
+pnpm test:e2e
+```
+
+The default run checks signed-out redirects, upload and export access, billing endpoints and rejection of an invalid Stripe webhook signature.
+
+For signed-in tests, use a test Supabase project with all migrations applied and a server-only Supabase secret. Each run creates a unique temporary account with synthetic data. The test runner removes the account in a finally block. Allow it to finish so cleanup can run.
+
+- `pnpm test:e2e --files` checks login, TXT, DOCX and text PDF uploads, invalid files, and A4 print output from a sample report. It skips paid AI analysis and Stripe session creation.
+- `pnpm test:e2e --live` runs the upload checks and uses two real Gemini requests for a new report and a linked revision. It checks history, pagination, deletion, JSON export and the monthly quota. Configure a Gemini key and model, recurring Stripe test price and test billing portal. Provider quotas or Gemini charges may apply.
+
+The billing test creates and expires a Stripe Checkout session, then uses a separate Stripe test subscription. It signs local webhook requests with a temporary secret, checks replay and cancellation, and removes the test customer. Stripe keeps sandbox event history. Hosted card entry, email delivery, scanned PDF OCR and public webhook delivery are outside these tests.
+
 ## Routes
 
 - `/` introduces the product.

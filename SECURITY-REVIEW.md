@@ -1,0 +1,45 @@
+# Matchwise security and production readiness
+
+14 December 2026 · Source revision `7b9cbcc` · Review only
+
+**Hold public launch and real resume processing.** Keep development on synthetic data. Resolve exposed credentials before a shared preview. Keep real payments disabled.
+
+This review covers the repository, local configuration, an existing local production build, the configured Supabase project's public Auth settings and dependency advisories. It does not certify a hosted deployment. No credentials, user records, provider settings or application logic were changed.
+
+## Release decisions
+
+| Priority | Evidence | What closes the item |
+| --- | --- | --- |
+| Immediate · Credentials | Earlier screenshots exposed a Gemini key, Stripe test secret and local webhook signing secret. Their retirement is unverified. The Supabase value shown in the server field was a publishable key. | Check provider key history and recent usage. Replace any still-active exposed credentials and retire old values. Confirm a new local signing secret with Stripe. Keep hosted endpoint secrets separate. Rotate the privileged Supabase key if it was exposed elsewhere. Record status and dates only. See [Google key guidance](https://ai.google.dev/gemini-api/docs/api-key), [Stripe key guidance](https://docs.stripe.com/keys-best-practices) and [webhook signing](https://docs.stripe.com/webhooks). |
+| Before a shared build · Tooling | The full audit reported one critical, two high and two moderate advisories in development dependencies. The production-only audit reported zero. | Update the affected tooling on a separate branch, review lockfile changes and rerun both audits, typecheck, lint and build. Avoid forcing a major transitive upgrade without compatibility checks. |
+| Before real resumes · Privacy | [Scanned PDF processing](src/app/api/resume/parse/route.ts) can send the whole file to Gemini during upload, before Analyze. [Analysis](src/app/analyze/actions.ts) sends text to Gemini and saves resume text, job description and results in Supabase. [History export](src/app/api/history/export/route.ts) includes private content. | Confirm the applicable [Gemini terms](https://ai.google.dev/gemini-api/terms), including billing classification, user age and region. Where unpaid data terms apply, exclude personal and confidential inputs. Explain OCR before upload, what leaves the app, retention, backups, export and deletion. Verify deletion with synthetic records. |
+| Before public access · Data isolation | The five [migrations](supabase/migrations) define owner-scoped access. Actual hosted policies and grants were not inspected. | Compare applied migrations, grants, functions and [row-level security policies](https://supabase.com/docs/guides/database/postgres/row-level-security) with source. Run staged checks with two synthetic accounts. Each should see, export, link and delete only its own reports. Verify usage and subscription writes stay restricted. |
+| Before public access · Account recovery | Public Auth settings showed email enabled, signup enabled, automatic email confirmation off and anonymous sign-in off. Earlier logs showed reset email throttling and a missing PKCE verifier. | Configure the intended HTTPS origin and exact callback URLs. Verify [production SMTP](https://supabase.com/docs/guides/auth/auth-smtp), signup, recovery and sign-out on staging. Test the same browser profile and ensure a clear recovery message when verification cannot finish. Keep callback parameters out of logs. |
+| Before public access · Operations | Local pages lacked explicit browser security policies. Hosted controls, alerts, backups and recovery are unverified. | Complete the hosting checks below. Assign an owner for alerts and rollback. |
+| Before charging · Stripe | [Stripe client](src/lib/billing/stripe.ts) enforces test keys. The [webhook](src/app/api/stripe/webhook/route.ts) verifies the signature and retrieves subscription state. It records the price and assigns Pro without comparing it to the configured Pro price. | Keep sandbox mode. Before live billing, validate the expected product, price, environment and account binding. Define how overlapping subscriptions are handled. Verify checkout, renewal, cancellation, duplicate events and plan limits through the hosted sandbox endpoint. |
+
+## Evidence collected
+
+- Git ignores `.env.local`. Only `.env.example` was tracked among env files. Four current private values had zero exact matches across 91 tracked files and 64 files under the existing `.next/static`. A targeted local history scan found no matches in the checked text paths. These checks cannot establish that earlier keys were revoked or exclude leaks in other copies, logs or screenshots.
+- The local app origin is localhost. Supabase uses HTTPS and separate publishable and server credentials. The local Stripe key is a test key. No hosted variables were inspected.
+- [Account checks](src/lib/auth/require-user.ts) use verified claims. [Account deletion](src/app/settings/actions.ts) checks the account, confirmation and subscription state. Consider recent reauthentication before permanent deletion.
+- [Quota functions](supabase/migrations/20261204000000_add_plan_aware_analysis_quota.sql) use the signed-in account and an atomic monthly counter. The source defines 5 Free or 50 qualifying Pro requests per UTC month. The [version trigger](supabase/migrations/20261208000000_add_report_version_tracking.sql) checks common ownership.
+- In a signed-out local production run, `/`, `/login` and `/setup` returned 200. The dashboard response streamed a login redirect with HTTP 200 and private, no-store caching. History export returned 401. The successful export code sets private, no-store and nosniff. No signed-in customer records were accessed for this review.
+
+### Dependency snapshot
+
+The registry audit and `pnpm why` traced the findings to [development tooling](package.json). Counts refer to advisories, not distinct packages. These are the audit's reported fix ranges, not tested upgrades.
+
+| Dependency path | Reported advisories | Version covering all listed fixes |
+| --- | --- | --- |
+| ESLint → cross-spawn 7.0.6 | [Critical](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [high](https://github.com/advisories/GHSA-m6qr-m48x-3xhh), [high](https://github.com/advisories/GHSA-w3gc-668g-rf8f) | 7.1.1 or later |
+| TypeScript ESLint → minimatch 10.2.6 | [Moderate](https://github.com/advisories/GHSA-g3hv-75wg-m249), [moderate](https://github.com/advisories/GHSA-c859-jr93-m5j4) | 11.0.8 or later |
+
+## Hosting checks still required
+
+1. Follow the [preview checklist](DEPLOYMENT.md) with separate environments, synthetic records and test keys. Verify HTTPS, access restrictions and rollback to a known build. Keep privileged secrets server-side.
+2. Check actual edge responses. The local HTML responses lacked CSP, an explicit framing policy, Referrer-Policy, Permissions-Policy and X-Content-Type-Options. Stage CSP in report-only mode, verify theme startup and application flows, then enforce it. Check HSTS on the HTTPS host and ensure private content is never shared through the CDN.
+3. Confirm burst and cost controls for auth, parsing, OCR and analysis. Existing 4 MiB, 10-page PDF and 12,000-character input limits and monthly AI quotas serve different purposes. Verify parser memory and time budgets and large history export behavior under expected load.
+4. Test alerts for auth delivery failures, Gemini errors, spend, webhook failures and failed database writes. Redact credentials, callback query strings and resume content. Restore a backup in an isolated environment and document recovery time.
+
+Reassess with dated evidence from the target environment. Keep secrets and personal data out of the evidence.
