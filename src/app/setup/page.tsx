@@ -12,7 +12,10 @@ export default function SetupPage() {
     <main className="auth-page">
       <div className="auth-top">
         <Brand />
-        <div className="auth-top-actions"><ThemeToggle /><Link href="/">Back to home</Link></div>
+        <div className="auth-top-actions">
+          <ThemeToggle />
+          <Link href="/">Back to home</Link>
+        </div>
       </div>
       <section className="auth-card setup-card">
         <div className="auth-eyebrow">
