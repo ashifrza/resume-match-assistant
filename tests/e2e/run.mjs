@@ -11,13 +11,15 @@ const env = process.env;
 const origin = "http://localhost:3000";
 const webhookSecret = "whsec_" + randomUUID();
 const live = process.argv.includes("--live");
+const filesOnly = process.argv.includes("--files");
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 const failures = [];
 
 async function check(name, run) {
+  const before = failures.length;
   try {
     await run();
-    console.log("PASS", name);
+    if (before === failures.length) console.log("PASS", name);
   } catch (error) {
     // Never include provider request headers, signed links or the browser's cookies.
     const reason = error instanceof assert.AssertionError ? error.message.split("\n")[0]
@@ -78,8 +80,8 @@ async function runSuite(browser) {
   const errors = [];
   page.on("pageerror", error => errors.push(error.name));
   await check("Signed-out routes and webhook signature checks", () => publicChecks(page));
-  if (!live) {
-    console.log("SKIP provider tests. Use --live only with a dedicated test project.");
+  if (!live && !filesOnly) {
+    console.log("SKIP signed-in tests. Use --files or --live with a test project.");
     return;
   }
   await withAccount(async ({ client, user, password }) => {
@@ -91,9 +93,9 @@ async function runSuite(browser) {
     await page.locator(".usage-card").waitFor();
     assert.match(await page.locator(".usage-card").innerText(), /0 of 5 used/i);
     console.log("PASS Sign-in and fresh Free dashboard");
-    const context = { page, client, origin, user, webhookSecret, check };
-    await check("Report workflow", () => testReports(context));
-    await check("Billing workflow", () => testBilling(context));
+    const suite = { page, client, origin, user, webhookSecret, check, filesOnly };
+    await check("Report workflow", () => testReports(suite));
+    if (live) await check("Billing workflow", () => testBilling(suite));
     await check("Sign out and return to a protected page", async () => {
       await page.goto(origin + "/settings");
       await page.locator(".signout-button").click();
@@ -106,6 +108,7 @@ async function runSuite(browser) {
 }
 
 async function main() {
+  assert.ok(!(filesOnly && live), "Choose either --files or --live");
   assert.equal(env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, ""), origin);
   assert.ok(env.STRIPE_SECRET_KEY?.startsWith("sk_test_"), "Test Stripe key required");
   // Keep the test signing secret local to this child server. Never attach to an existing server.

@@ -77,14 +77,14 @@ async function print(page) {
       assert.doesNotMatch(text, /Sign out|Save as PDF|Back to history/i);
       console.log("PDF pages", pdf.numPages, "bytes", file.length);
     } finally {
-      await pdf.destroy();
+      await pdf.loadingTask.destroy();
     }
   } finally {
     await page.emulateMedia({ media: "screen" });
   }
 }
 
-export async function testReports({ page, origin, client, user, check }) {
+export async function testReports({ page, origin, client, user, check, filesOnly }) {
   const usage = async () => {
     const { data, error } = await client.rpc("get_analysis_usage");
     if (error) throw error;
@@ -103,6 +103,20 @@ export async function testReports({ page, origin, client, user, check }) {
     await uploadSamples(page);
     assert.equal(await usage(), 0);
   });
+  if (filesOnly) {
+    // Recheck uploads and print without spending Gemini requests or creating Stripe objects.
+    const { data, error } = await client.from("resume_analyses").insert({
+      user_id: user.id, role_title: role, resume_text: resume, job_description: job,
+      match_score: 76, summary: "Sample report for print verification.",
+      strengths: [{ skill: "SQL", evidence: "Weekly sales reports." }],
+      skill_gaps: [{ skill: "Dashboards", evidence: "No dashboard work is listed." }],
+      recommendations: ["Add a dashboard example if you have one."],
+    }).select("id").single();
+    if (error) throw error;
+    await page.goto(origin + "/reports/" + data.id);
+    await check("A4 PDF text, print action and hidden navigation", () => print(page));
+    return;
+  }
   let original;
   await check("Live Gemini analysis, report persistence and JSON export", async () => {
     await fill(page);
