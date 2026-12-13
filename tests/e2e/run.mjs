@@ -72,7 +72,8 @@ async function publicChecks(page) {
 }
 
 async function runSuite(browser) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+  const page = await context.newPage();
   page.setDefaultTimeout(30000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.name));

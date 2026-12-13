@@ -49,9 +49,8 @@ async function fill(page) {
 
 async function submit(page) {
   await page.locator(".form-panel button[type=submit]").click();
-  await page.locator(".form-error, .save-feedback, .report-header, .page-heading h1")
-    .filter({ hasText: /Your resume match report|Gemini|could not|failed|limit|session expired/i })
-    .first().waitFor({ timeout: 85000 });
+  await page.waitForFunction(() => location.pathname.startsWith("/reports/") ||
+    document.querySelector(".form-error, .save-feedback"), null, { timeout: 85000 });
   if (!new URL(page.url()).pathname.startsWith("/reports/")) {
     const message = (await page.locator(".form-error, .save-feedback").first().innerText()).slice(0,180);
     assert.fail("Analysis failed: " + message);
@@ -83,4 +82,93 @@ async function print(page) {
   } finally {
     await page.emulateMedia({ media: "screen" });
   }
+}
+
+export async function testReports({ page, origin, client, user, check }) {
+  const usage = async () => {
+    const { data, error } = await client.rpc("get_analysis_usage");
+    if (error) throw error;
+    return data[0].analyses_used;
+  };
+  const exported = async () => {
+    const response = await page.request.get(origin + "/api/history/export");
+    assert.equal(response.status(), 200);
+    assert.match(response.headers()["cache-control"], /no-store/);
+    const result = await response.json();
+    assert.equal(result.format, "matchwise-account-export-v1");
+    return result.reports;
+  };
+  await page.goto(origin + "/analyze");
+  await check("Upload and validation without using quota", async () => {
+    await uploadSamples(page);
+    assert.equal(await usage(), 0);
+  });
+  let original;
+  await check("Live Gemini analysis, report persistence and JSON export", async () => {
+    await fill(page);
+    original = await submit(page);
+    const [record] = await exported();
+    assert.equal(record.id, original);
+    assert.equal(record.resume_text, resume);
+    assert.ok(Number.isInteger(record.match_score) && record.match_score >= 0 && record.match_score <= 100);
+    assert.equal(await usage(), 1);
+    await page.reload();
+    await page.getByRole("heading", { name: "Your resume match report" }).waitFor();
+  });
+  if (original) {
+    await check("A4 PDF text, print action and hidden navigation", () => print(page));
+    await check("Run again, compare scores and link to original", async () => {
+      await page.locator('a[href="/analyze?from=' + original + '"]').click();
+      await page.locator(".saved-analysis-notice").waitFor();
+      assert.equal(await page.locator("#resume-text").inputValue(), resume);
+      await page.locator("#resume-text").fill(resume + " Built a weekly dashboard in Power BI.");
+      const second = await submit(page);
+      assert.notEqual(second, original);
+      await page.locator('.report-version-card a[href="/reports/' + original + '"]').waitFor();
+      const reports = await exported();
+      assert.equal(reports.length, 2);
+      assert.equal(reports.find(r => r.id === second).source_analysis_id, original);
+      assert.equal(await usage(), 2);
+    });
+  }
+  await check("History search, filters, pagination and delete confirmation", async () => {
+    const drafts = Array.from({ length: 21 }, (_, i) => ({
+      role_title: "Fixture draft " + i, company_name: "Example Archive", user_id: user.id,
+      resume_text: resume, job_description: job,
+    }));
+    const { error } = await client.from("resume_analyses").insert(drafts);
+    if (error) throw error;
+    await page.goto(origin + "/history");
+    await page.getByRole("searchbox").fill("Example Archive");
+    await page.locator('select[name="status"]').selectOption("draft");
+    await page.getByRole("button", { name: "Apply" }).click();
+    await page.waitForURL(url => url.searchParams.get("status") === "draft");
+    await page.locator(".history-table tbody tr").nth(19).waitFor();
+    await page.locator(".history-pagination a").getByText("Next").click();
+    await page.waitForURL(url => url.searchParams.get("page") === "2");
+    assert.equal(await page.locator(".history-table tbody tr").count(), 1);
+    const remove = page.locator(".history-delete-button");
+    const id = await page.locator('input[name="reportId"]').inputValue();
+    page.once("dialog", dialog => dialog.dismiss());
+    await remove.click();
+    assert.ok((await exported()).some(r => r.id === id));
+    page.once("dialog", dialog => dialog.accept());
+    await remove.click();
+    await page.waitForURL("**/history?delete=deleted");
+    assert.ok(!(await exported()).some(r => r.id === id));
+  });
+  await check("Free quota blocks a sixth request before calling Gemini", async () => {
+    // Reserve the remaining slots on this disposable account without generating more reports.
+    const used = await usage();
+    for (let i = used; i < 5; i++) {
+      const { data, error } = await client.rpc("consume_analysis_quota");
+      if (error) throw error;
+      assert.equal(data[0].allowed, true);
+    }
+    await page.goto(origin + "/analyze");
+    await fill(page);
+    await page.locator(".form-panel button[type=submit]").click();
+    await page.getByText(/used all 5 Gemini requests/).waitFor();
+    assert.equal(await usage(), 5);
+  });
 }
