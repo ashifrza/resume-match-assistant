@@ -210,10 +210,10 @@ export async function POST(request: Request) {
         const resetDate =
           typeof quota.resets_at === "string"
             ? new Date(quota.resets_at).toLocaleDateString("en-US", {
-                month: "long",
-                day: "numeric",
-                timeZone: "UTC",
-              })
+              month: "long",
+              day: "numeric",
+              timeZone: "UTC",
+            })
             : "the start of next month";
         throw new Error(`OCR_QUOTA_EXHAUSTED:${quotaLimit}:${resetDate}`);
       }
