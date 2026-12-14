@@ -26,6 +26,14 @@ This review covers the repository, local configuration, an existing local produc
 - [Quota functions](supabase/migrations/20261204000000_add_plan_aware_analysis_quota.sql) use the signed-in account and an atomic monthly counter. The source defines 5 Free or 50 qualifying Pro requests per UTC month. The [version trigger](supabase/migrations/20261208000000_add_report_version_tracking.sql) checks common ownership.
 - In a signed-out local production run, `/`, `/login` and `/setup` returned 200. The dashboard response streamed a login redirect with HTTP 200 and private, no-store caching. History export returned 401. The successful export code sets private, no-store and nosniff. No signed-in customer records were accessed for this review.
 
+### Account isolation follow-up · 14 December 2026
+
+The configured Supabase project's read-only catalog check found RLS enabled on all four application tables. Anonymous clients had no table access. Authenticated clients could select, insert and delete their own reports and read their own subscription. They had no direct table access to usage or request windows. The quota functions were available to signed-in users. The request limiter and version trigger functions denied direct execution by both client roles. All three user foreign keys specified cascading deletion.
+
+The [browser suite](tests/e2e/isolation.mjs) ran against a local production build and that project using two temporary Free accounts. Each client saw its own report. Opening the other report showed a 404 page, and the export contained only the signed-in account's report. Consuming one quota slot left the other counter at zero. Settings rejected the wrong confirmation email. With the correct email, Auth confirmed deletion, export returned 401 and the second report remained readable. Both test accounts were removed.
+
+The [disposable PostgreSQL suite](tests/account-isolation.sql) checked cross-account deletion, ownership on insert and revision links, a synthetic Pro allowance, Free quota exhaustion and cascading deletion. Those checks used mock identities locally. Run them again when migrations change and repeat the hosted permissions check for each deployment target. Active Stripe cancellation and recovery email delivery were outside this run.
+
 ### Dependency follow-up · 14 December 2026
 
 The five tooling advisories below are resolved in [pnpm-lock.yaml](pnpm-lock.yaml). ESLint now resolves cross-spawn 7.1.2. Updating typescript-eslint to 8.75.0 brought in minimatch 11.0.12 within the parser's supported range. Direct dependencies and overrides are unchanged.

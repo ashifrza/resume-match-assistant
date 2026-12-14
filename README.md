@@ -170,12 +170,21 @@ pnpm test:e2e
 
 The default run checks signed-out redirects, upload and export access, billing endpoints and rejection of an invalid Stripe webhook signature.
 
-For signed-in tests, use a test Supabase project with all migrations applied and a server-only Supabase secret. Each run creates a unique temporary account with synthetic data. The test runner removes the account in a finally block. Allow it to finish so cleanup can run.
+For signed-in tests, use a test Supabase project with all migrations applied and a server-only Supabase secret. Each run creates temporary accounts with synthetic data. Let it finish so the runner can remove its fixtures.
 
 - `pnpm test:e2e --files` checks login, TXT, DOCX and text PDF uploads, invalid files, and A4 print output from a sample report. It skips paid AI analysis and Stripe session creation.
+- `pnpm test:e2e --isolation` uses two temporary Free accounts. It checks report visibility, direct URLs, private export, quota separation and deletion through Settings. It consumes one test quota slot without calling Gemini or creating Stripe objects.
 - `pnpm test:e2e --live` runs the upload checks and uses two real Gemini requests for a new report and a linked revision. It checks history, pagination, deletion, JSON export and the monthly quota. Configure a Gemini key and model, recurring Stripe test price and test billing portal. Provider quotas or Gemini charges may apply.
 
 The billing test creates and expires a Stripe Checkout session, then uses a separate Stripe test subscription. It signs local webhook requests with a temporary secret, checks replay and cancellation, and removes the test customer. Stripe keeps sandbox event history. Hosted card entry, email delivery, scanned PDF OCR and public webhook delivery are outside these tests.
+
+### Database isolation tests
+
+Run [the SQL suite](tests/account-isolation.sql) with a cluster administrator on a fresh disposable PostgreSQL cluster with no Supabase roles or auth schema. The script creates mock roles and identities, loads the six migrations, checks permissions and deletion cascades, then rolls back. Keep it separate from the hosted SQL Editor and application migrations.
+
+```sh
+psql -X -d matchwise_disposable -f tests/account-isolation.sql
+```
 
 ## Routes
 

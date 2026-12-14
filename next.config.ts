@@ -20,6 +20,8 @@ const csp = [
 const nextConfig: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
+  // Email callbacks can contain a single-use code or token hash.
+  logging: { incomingRequests: { ignore: [/^\/auth\/confirm(?:[/?]|$)/] } },
   async headers() {
     const headers = [
       { key: "Content-Security-Policy", value: csp },

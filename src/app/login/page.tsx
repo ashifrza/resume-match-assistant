@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { AuthPanel } from "@/components/auth-panel";
-import { safeNextPath } from "@/lib/auth/require-user";
+import { safeNextPath } from "@/lib/auth/safe-next-path";
 import { hasSupabaseConfig } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 

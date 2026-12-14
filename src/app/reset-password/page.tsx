@@ -15,7 +15,7 @@ export default async function ResetPasswordPage({
   if (!hasSupabaseConfig()) redirect("/setup");
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (typeof data?.claims?.sub !== "string") redirect("/login?error=callback");
+  if (typeof data?.claims?.sub !== "string") redirect("/forgot-password?error=expired");
   const params = await searchParams;
   return <AuthPanel mode="reset" error={params.error} />;
 }

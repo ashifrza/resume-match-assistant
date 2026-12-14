@@ -6,6 +6,7 @@ import { chromium } from "playwright-core";
 import { createClient } from "@supabase/supabase-js";
 import { testReports } from "./reports.mjs";
 import { testBilling } from "./billing.mjs";
+import { testIsolation } from "./isolation.mjs";
 
 const env = process.env;
 // Keep browser, API requests and the server on one isolated IPv4 listener.
@@ -16,6 +17,7 @@ const appOrigin = "http://localhost:3000";
 const webhookSecret = "whsec_" + randomUUID();
 const live = process.argv.includes("--live");
 const filesOnly = process.argv.includes("--files");
+const isolation = process.argv.includes("--isolation");
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 const failures = [];
 
@@ -43,15 +45,25 @@ async function withAccount(run) {
   if (created.error) throw created.error;
   const user = created.data.user;
   assert.equal(user.email, email);
+  let deletedInApp = false;
+  async function verifyDeletion() {
+    const { data, error } = await admin.auth.admin.getUserById(user.id);
+    assert.equal(error?.status, 404, "Temporary account still exists or lookup failed");
+    assert.equal(error.code, "user_not_found");
+    assert.equal(data.user, null);
+    deletedInApp = true;
+  }
   try {
     const session = await client.auth.signInWithPassword({ email, password });
     if (session.error) throw session.error;
     assert.equal(session.data.user.id, user.id);
-    await run({ client, user, password });
+    await run({ client, user, password, verifyDeletion });
   } finally {
     // Only the UUID returned by this run's successful createUser may be removed.
-    const result = await admin.auth.admin.deleteUser(user.id);
-    if (result.error) throw result.error;
+    if (!deletedInApp) {
+      const result = await admin.auth.admin.deleteUser(user.id);
+      if (result.error) throw result.error;
+    }
     console.log("CLEANUP temporary Supabase account and its data");
   }
 }
@@ -98,11 +110,12 @@ async function runSuite(browser) {
   });
   await check("Signed-out routes and webhook signature checks", () => publicChecks(page));
   assert.equal(errors.length, 0, "Public page errors: " + errors.join(", "));
-  if (!live && !filesOnly) {
-    console.log("SKIP signed-in tests. Use --files or --live with a test project.");
+  if (!live && !filesOnly && !isolation) {
+    console.log("SKIP signed-in tests. Use --files, --isolation or --live with a test project.");
     return;
   }
-  await withAccount(async ({ client, user, password }) => {
+  await withAccount(async account => {
+    const { client, user, password } = account;
     await page.goto(origin + "/login?next=%2Fdashboard");
     await page.locator('[name="email"]').fill(user.email);
     await page.locator('[name="password"]').fill(password);
@@ -111,6 +124,10 @@ async function runSuite(browser) {
     await page.locator(".usage-card").waitFor();
     assert.match(await page.locator(".usage-card").innerText(), /0 of 5 used/i);
     console.log("PASS Sign-in and fresh Free dashboard");
+    if (isolation) {
+      await withAccount(other => testIsolation({ page, origin, account, other }));
+      return;
+    }
     const suite = { page, client, origin, appOrigin, user, webhookSecret, check, filesOnly };
     await check("Report workflow", () => testReports(suite));
     if (live) await check("Billing workflow", () => testBilling(suite));
@@ -126,7 +143,7 @@ async function runSuite(browser) {
 }
 
 async function main() {
-  assert.ok(!(filesOnly && live), "Choose either --files or --live");
+  assert.ok([filesOnly, live, isolation].filter(Boolean).length <= 1, "Choose one signed-in test mode");
   assert.equal(env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, ""), appOrigin);
   assert.ok(env.STRIPE_SECRET_KEY?.startsWith("sk_test_"), "Test Stripe key required");
   // Keep the test signing secret local to this child server. Never attach to an existing server.
