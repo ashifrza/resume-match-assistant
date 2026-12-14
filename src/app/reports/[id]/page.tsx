@@ -1,3 +1,4 @@
+import { recordFailure } from "@/lib/monitoring";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
@@ -209,9 +210,7 @@ export default async function ReportPage({
   const { data, error } = reportResult;
 
   if (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error("Could not load saved report:", error.message, error.code);
-    }
+    recordFailure("reports.read");
     return (
       <AppShell active="history" userEmail={user.email} usage={usage}>
         <div className="panel history-empty-state" role="alert">

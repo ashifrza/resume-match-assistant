@@ -24,8 +24,8 @@ export function LandingMotion() {
         if (active && !preference.matches && !dispose) {
           dispose = startLandingMotion(page);
         }
-      } catch (error) {
-        console.warn("Landing animations unavailable", error);
+      } catch {
+        console.warn("Landing animations unavailable");
       }
     };
 

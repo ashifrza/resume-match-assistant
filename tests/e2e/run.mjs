@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
 import { randomInt, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright-core";
 import { createClient } from "@supabase/supabase-js";
 import { testReports } from "./reports.mjs";
-import { testBilling } from "./billing.mjs";
+import { testBilling, testRenewal } from "./billing.mjs";
 import { testIsolation } from "./isolation.mjs";
 import { testAuth } from "./auth.mjs";
 import { testOcr } from "./ocr.mjs";
@@ -20,6 +21,8 @@ const webhookSecret = "whsec_" + randomUUID();
 const live = process.argv.includes("--live");
 const filesOnly = process.argv.includes("--files");
 const ocrOnly = process.argv.includes("--ocr");
+const journey = process.argv.includes("--journey");
+const billingOnly = process.argv.includes("--billing");
 const isolation = process.argv.includes("--isolation");
 const authOnly = process.argv.includes("--auth");
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -90,8 +93,8 @@ async function publicChecks(page) {
   const request = page.request;
   assert.equal((await request.get(origin + "/api/history/export")).status(), 401);
   assert.equal((await request.post(origin + "/api/resume/parse")).status(), 401);
-  const invalid = await request.post(origin + "/api/stripe/webhook", {
-    data: "{}", headers: { "stripe-signature": "invalid" },
+  const invalid = await request.post(origin + "/api/stripe/webhook?probe=private-test-marker", {
+    data: "private-test-marker", headers: { "stripe-signature": "private-test-marker" },
   });
   assert.equal(invalid.status(), 400);
   for (const endpoint of ["checkout", "portal"]) {
@@ -120,8 +123,8 @@ async function runSuite(browser) {
     assert.equal(errors.length, 0, "Browser runtime errors: " + errors.join(", "));
     return;
   }
-  if (!live && !filesOnly && !isolation && !ocrOnly) {
-    console.log("SKIP signed-in tests. Use --auth, --files, --ocr, --isolation or --live with a test project.");
+  if (!live && !filesOnly && !isolation && !ocrOnly && !billingOnly && !journey) {
+    console.log("SKIP signed-in tests. Use --auth, --files, --ocr, --journey, --billing, --isolation or --live with a test project.");
     return;
   }
   await withAccount(async account => {
@@ -142,9 +145,13 @@ async function runSuite(browser) {
       await withAccount(other => testIsolation({ page, origin, account, other }));
       return;
     }
-    const suite = { page, client, origin, appOrigin, user, webhookSecret, check, filesOnly };
-    await check("Report workflow", () => testReports(suite));
-    if (live) await check("Billing workflow", () => testBilling(suite));
+    const suite = { page, client, origin, appOrigin, user, webhookSecret, check, filesOnly, journey };
+    if (!billingOnly) await check("Report workflow", () => testReports(suite));
+    if (live || billingOnly) await check("Billing workflow", () => testBilling(suite));
+    if (billingOnly) {
+      const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY, options);
+      await check("Stripe renewal", () => withAccount(other => testRenewal(suite, admin, other)));
+    }
     await check("Sign out and return to a protected page", async () => {
       await page.goto(origin + "/settings");
       await page.locator(".signout-button").click();
@@ -157,24 +164,41 @@ async function runSuite(browser) {
 }
 
 async function main() {
-  assert.ok([filesOnly, live, isolation, authOnly, ocrOnly].filter(Boolean).length <= 1, "Choose one signed-in test mode");
+  assert.ok([filesOnly, live, isolation, authOnly, ocrOnly, billingOnly, journey].filter(Boolean).length <= 1, "Choose one signed-in test mode");
   assert.equal(env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, ""), appOrigin);
   assert.ok(env.STRIPE_SECRET_KEY?.startsWith("sk_test_"), "Test Stripe key required");
   // Keep the test signing secret local to this child server. Never attach to an existing server.
-  const preload = ocrOnly ? ["--import", "./tests/e2e/ocr-provider.mjs"] : [];
+  const preload = ocrOnly || journey ? ["--import", "./tests/e2e/ocr-provider.mjs"] : [];
   const server = spawn(process.execPath, [...preload, "node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", port], {
     windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
-    env: { ...env, STRIPE_WEBHOOK_SECRET: webhookSecret, ...(ocrOnly && { GEMINI_API_KEY: "test-ocr-only" }) },
+    env: { ...env, STRIPE_WEBHOOK_SECRET: webhookSecret, ...((ocrOnly || journey) && { GEMINI_API_KEY: "test-only" }) },
   });
   let browser;
   try {
     let ready = false;
     server.stdout.on("data", chunk => { if (String(chunk).includes("Ready in")) ready = true; });
-    server.stderr.resume();
+    const failuresSeen = new Set();
+    let privateMarkerSeen = false;
+    // Never forward raw server logs, credentials or user data to the test reporter.
+    createInterface({ input: server.stderr }).on("line", line => {
+      if (line.includes("private-test-marker")) privateMarkerSeen = true;
+      if (!line.startsWith('{"service":"matchwise"')) return;
+      try {
+        const { event, status } = JSON.parse(line);
+        failuresSeen.add(event + "/" + status);
+      } catch {
+        failuresSeen.add("malformed");
+      }
+    });
     for (let i = 0; !ready && i < 150 && server.exitCode === null; i++) await delay(200);
     assert.ok(ready, "Cannot start the isolated test server. Run pnpm build before testing.");
     browser = await chromium.launch({ channel: env.E2E_BROWSER || "chrome" });
     await runSuite(browser);
+    assert.ok(failuresSeen.has("stripe.signature/400"), "Missing webhook signature warning");
+    assert.ok(!failuresSeen.has("quota.read/undefined"), "Unexpected quota read failure");
+    if (ocrOnly) assert.ok(failuresSeen.has("gemini.ocr/503"), "Missing simulated OCR failure");
+    assert.ok(!failuresSeen.has("malformed") && !privateMarkerSeen, "Unsafe or malformed server log");
+    console.log("PASS Production monitoring and private marker check");
   } finally {
     server.kill();
     await browser?.close();

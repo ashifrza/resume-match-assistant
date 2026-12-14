@@ -1,3 +1,4 @@
+import { recordFailure } from "@/lib/monitoring";
 import "server-only";
 import { createHmac, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
@@ -38,7 +39,7 @@ async function take(scope: Scope, identity: string): Promise<LimitResult> {
     return { status: 429, retryAfter, message: `Too many requests. Try again in ${wait}. No AI request was used.` };
   } catch {
     // Never send work to a provider when the shared counter cannot be checked.
-    console.error("Rate limit check unavailable", scope);
+    recordFailure("limits.unavailable", 503);
     return { status: 503, retryAfter: 30, message: "We couldn't check the request limit. Try again in 30 seconds." };
   }
 }
