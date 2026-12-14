@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAppUrl, hasSupabaseConfig } from "@/lib/supabase/env";
 import { safeNextPath } from "@/lib/auth/require-user";
+import { limitAuth } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 function getRawText(formData: FormData, key: string) {
@@ -32,8 +33,11 @@ export async function signInAction(formData: FormData) {
     redirect(`/login?error=credentials&next=${encodeURIComponent(next)}`);
   }
 
+  const limited = await limitAuth("login", email);
+  if (limited) redirect(`/login?error=${limited.status === 429 ? "slow-login" : "busy"}&next=${encodeURIComponent(next)}`);
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error?.status === 429) redirect(`/login?error=limited&next=${encodeURIComponent(next)}`);
   if (error)
     redirect(`/login?error=credentials&next=${encodeURIComponent(next)}`);
 
@@ -50,6 +54,8 @@ export async function signUpAction(formData: FormData) {
     redirect("/signup?error=invalid");
   }
 
+  const limited = await limitAuth("signup", email);
+  if (limited) redirect(limited.status === 429 ? "/signup?error=slow-signup" : "/signup?error=busy");
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -58,6 +64,7 @@ export async function signUpAction(formData: FormData) {
       emailRedirectTo: `${getAppUrl()}/auth/confirm?next=${encodeURIComponent("/dashboard")}`,
     },
   });
+  if (error?.status === 429) redirect("/signup?error=limited");
   if (error) {
     if (process.env.NODE_ENV !== "production") {
       console.error(
@@ -79,10 +86,13 @@ export async function requestPasswordResetAction(formData: FormData) {
   const email = getText(formData, "email").toLowerCase();
   if (!validEmail(email)) redirect("/forgot-password?error=email");
 
+  const limited = await limitAuth("recovery", email);
+  if (limited) redirect(limited.status === 429 ? "/forgot-password?error=slow-recovery" : "/forgot-password?error=busy");
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${getAppUrl()}/auth/confirm?next=${encodeURIComponent("/reset-password")}`,
   });
+  if (error?.status === 429) redirect("/forgot-password?error=limited");
   if (error) {
     if (process.env.NODE_ENV !== "production") {
       console.error(

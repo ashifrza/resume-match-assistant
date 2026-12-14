@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright-core";
 import { createClient } from "@supabase/supabase-js";
@@ -8,7 +8,11 @@ import { testReports } from "./reports.mjs";
 import { testBilling } from "./billing.mjs";
 
 const env = process.env;
-const origin = "http://localhost:3000";
+// Keep browser, API requests and the server on one isolated IPv4 listener.
+const port = String(randomInt(38000, 46000));
+const origin = "http://127.0.0.1:" + port;
+// Billing validates the public URL embedded at build time, independent of the test port.
+const appOrigin = "http://localhost:3000";
 const webhookSecret = "whsec_" + randomUUID();
 const live = process.argv.includes("--live");
 const filesOnly = process.argv.includes("--files");
@@ -53,6 +57,16 @@ async function withAccount(run) {
 }
 
 async function publicChecks(page) {
+  const landing = await page.goto(origin);
+  const headers = landing.headers();
+  assert.equal(headers["x-frame-options"], "DENY");
+  assert.equal(headers["x-content-type-options"], "nosniff");
+  assert.equal(headers["referrer-policy"], "strict-origin");
+  assert.match(headers["permissions-policy"], /camera=\(\)/);
+  assert.match(headers["content-security-policy"], /frame-ancestors 'none'/);
+  assert.doesNotMatch(headers["content-security-policy"], /unsafe-eval/);
+  assert.equal(headers["x-powered-by"], undefined);
+  await page.locator("html.light, html.dark").waitFor();
   await page.goto(origin + "/dashboard");
   await page.waitForURL("**/login?next=**");
   await page.locator("input[name=email]").waitFor();
@@ -66,7 +80,7 @@ async function publicChecks(page) {
   assert.equal(invalid.status(), 400);
   for (const endpoint of ["checkout", "portal"]) {
     const response = await request.post(origin + "/api/billing/" + endpoint, {
-      maxRedirects: 0, headers: { origin },
+      maxRedirects: 0, headers: { origin: appOrigin },
     });
     assert.equal(response.status(), 303);
     assert.ok(response.headers().location.endsWith("sign-in-required"), "Expected sign-in redirect");
@@ -79,7 +93,11 @@ async function runSuite(browser) {
   page.setDefaultTimeout(30000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.name));
+  page.on("console", message => {
+    if (message.type() === "error" && /content security policy/i.test(message.text())) errors.push("CSP");
+  });
   await check("Signed-out routes and webhook signature checks", () => publicChecks(page));
+  assert.equal(errors.length, 0, "Public page errors: " + errors.join(", "));
   if (!live && !filesOnly) {
     console.log("SKIP signed-in tests. Use --files or --live with a test project.");
     return;
@@ -93,7 +111,7 @@ async function runSuite(browser) {
     await page.locator(".usage-card").waitFor();
     assert.match(await page.locator(".usage-card").innerText(), /0 of 5 used/i);
     console.log("PASS Sign-in and fresh Free dashboard");
-    const suite = { page, client, origin, user, webhookSecret, check, filesOnly };
+    const suite = { page, client, origin, appOrigin, user, webhookSecret, check, filesOnly };
     await check("Report workflow", () => testReports(suite));
     if (live) await check("Billing workflow", () => testBilling(suite));
     await check("Sign out and return to a protected page", async () => {
@@ -109,10 +127,10 @@ async function runSuite(browser) {
 
 async function main() {
   assert.ok(!(filesOnly && live), "Choose either --files or --live");
-  assert.equal(env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, ""), origin);
+  assert.equal(env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, ""), appOrigin);
   assert.ok(env.STRIPE_SECRET_KEY?.startsWith("sk_test_"), "Test Stripe key required");
   // Keep the test signing secret local to this child server. Never attach to an existing server.
-  const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3000"], {
+  const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", port], {
     windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
     env: { ...env, STRIPE_WEBHOOK_SECRET: webhookSecret },
   });
@@ -122,7 +140,7 @@ async function main() {
     server.stdout.on("data", chunk => { if (String(chunk).includes("Ready in")) ready = true; });
     server.stderr.resume();
     for (let i = 0; !ready && i < 150 && server.exitCode === null; i++) await delay(200);
-    assert.ok(ready, "Cannot start the test server. Run pnpm build and free port 3000 first.");
+    assert.ok(ready, "Cannot start the isolated test server. Run pnpm build before testing.");
     browser = await chromium.launch({ channel: env.E2E_BROWSER || "chrome" });
     await runSuite(browser);
   } finally {

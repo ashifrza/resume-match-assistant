@@ -104,6 +104,19 @@ export async function testReports({ page, origin, client, user, check, filesOnly
     assert.equal(await usage(), 0);
   });
   if (filesOnly) {
+    await check("Upload throttle returns Retry-After without spending quota", async () => {
+      // Use small empty requests to exercise admission without parsing another file.
+      let response;
+      for (let i = 0; i < 11; i++) {
+        response = await page.request.post(origin + "/api/resume/parse", { multipart: { sample: "empty" } });
+        if (response.status() === 429) break;
+        assert.equal(response.status(), 400);
+      }
+      assert.equal(response.status(), 429);
+      const wait = Number(response.headers()["retry-after"]);
+      assert.ok(wait > 0 && wait <= 60);
+      assert.equal(await usage(), 0);
+    });
     // Recheck uploads and print without spending Gemini requests or creating Stripe objects.
     const { data, error } = await client.from("resume_analyses").insert({
       user_id: user.id, role_title: role, resume_text: resume, job_description: job,

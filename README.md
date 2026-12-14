@@ -138,9 +138,30 @@ History has a private JSON export containing all of the signed-in user's saved r
 
 Account settings lets a signed-in user permanently delete their Supabase account and saved app data after entering the exact confirmation phrase and their account email. Deletion requires the server-only `SUPABASE_SECRET_KEY`; the app first ends all active sessions. If a Stripe subscription is linked, the user must cancel it and wait for its status to sync as canceled before deletion. The existing foreign keys delete the user's reports and local subscription row; no migration is needed.
 
+## Request limits
+
+These rolling windows apply to requests made through Matchwise. Supabase Auth and Gemini can also apply their own limits.
+
+| Action | Limit | Applies to |
+| --- | --- | --- |
+| Sign in | 8 per 5 minutes | Normalized email |
+| Sign up | 3 per 10 minutes | Normalized email |
+| Request password reset | 1 per minute | Normalized email |
+| All three auth forms combined on Vercel | 30 per minute | Platform-provided client IP, when available |
+| Upload, including invalid files | 10 per minute | Signed-in account |
+| Analysis and scanned PDF OCR combined | 5 per minute | Signed-in account |
+
+Short-term blocks happen before reserving monthly quota. Uploads return HTTP 429 with `Retry-After` in seconds. Server actions use form errors. The Stripe webhook keeps its own signature verification.
+
+Local runs use bounded process memory. Restarting the process resets those counters. For shared counters, apply the [request limits migration](supabase/migrations/20261214000000_add_request_limits.sql) and set `RATE_LIMIT_STORE=supabase` server-side. Vercel automatically uses shared counters. See [deployment requirements](DEPLOYMENT.md). Run the window tests with Node 24.
+
+```sh
+node --experimental-strip-types --test tests/rate-window.test.mjs
+```
+
 ## Browser tests
 
-Run these from the project root with Chrome installed. For Edge, set `$env:E2E_BROWSER = "msedge"` in PowerShell. Use the same local environment for build and test, with `NEXT_PUBLIC_APP_URL=http://localhost:3000`, the Supabase connection settings and a Stripe **test** key. Stop any server on port 3000 first. The suite starts and stops its own production server on loopback.
+Run these from the project root with Chrome installed. For Edge, set `$env:E2E_BROWSER = "msedge"` in PowerShell. Use the same local environment for build and test, with `NEXT_PUBLIC_APP_URL=http://localhost:3000`, the Supabase connection settings and a Stripe **test** key. The suite starts and stops its own production server on a random IPv4 loopback port.
 
 ```sh
 pnpm build

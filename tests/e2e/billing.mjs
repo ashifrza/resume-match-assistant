@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import Stripe from "stripe";
 
-export async function testBilling({ page, client, origin, user, webhookSecret, check }) {
+export async function testBilling({ page, client, origin, appOrigin, user, webhookSecret, check }) {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
   const price = await stripe.prices.retrieve(process.env.STRIPE_PRICE_ID);
   assert.ok(!price.livemode && price.active && price.recurring, "Active recurring test price required");
   const post = endpoint => page.request.post(origin + "/api/billing/" + endpoint, {
-    headers: { origin }, maxRedirects: 0,
+    headers: { origin: appOrigin }, maxRedirects: 0,
   });
   const usage = async () => {
     const { data, error } = await client.rpc("get_analysis_usage");
@@ -28,7 +28,7 @@ export async function testBilling({ page, client, origin, user, webhookSecret, c
     try {
       assert.equal(session.mode, "subscription");
       assert.equal(session.line_items.data[0].price.id, price.id);
-      assert.equal(session.success_url, origin + "/billing?checkout=success");
+      assert.equal(session.success_url, appOrigin + "/billing?checkout=success");
     } finally {
       await stripe.checkout.sessions.expire(id);
     }

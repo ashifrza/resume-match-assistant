@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { analyzeResumeWithGemini, type ResumeAnalysis } from "@/lib/ai/analyze-resume";
 import { createClient } from "@/lib/supabase/server";
+import { limitAccount } from "@/lib/security/rate-limit";
 import { FREE_MONTHLY_ANALYSIS_LIMIT } from "@/lib/usage/analysis-quota";
 
 export type AnalyzeResumeState = {
@@ -95,6 +96,11 @@ export async function analyzeResumeAction(
         saved: false,
         resultFor: null,
       };
+    }
+
+    const limited = await limitAccount("gemini", userId);
+    if (limited) {
+      return { status: "error", message: limited.message, analysis: null, saved: false, resultFor: null };
     }
 
     if (sourceAnalysisId) {

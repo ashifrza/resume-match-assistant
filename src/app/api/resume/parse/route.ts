@@ -1,6 +1,7 @@
 import mammoth from "mammoth";
 import { extractText, getDocumentProxy } from "unpdf";
 import { createClient } from "@/lib/supabase/server";
+import { limitAccount } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -10,6 +11,13 @@ const MAX_PDF_PAGES = 10;
 
 function jsonError(message: string, status: number) {
   return Response.json({ error: message }, { status });
+}
+
+function limitResponse(limit: NonNullable<Awaited<ReturnType<typeof limitAccount>>>) {
+  return Response.json({ error: limit.message }, {
+    status: limit.status,
+    headers: { "Retry-After": String(limit.retryAfter), "Cache-Control": "private, no-store" },
+  });
 }
 
 function cleanExtractedText(value: string) {
@@ -140,6 +148,10 @@ export async function POST(request: Request) {
     return jsonError("Sign in before uploading a resume.", 401);
   }
 
+  const userId = claimsData.claims.sub;
+  const uploadLimit = await limitAccount("upload", userId);
+  if (uploadLimit) return limitResponse(uploadLimit);
+
   const contentLength = Number(request.headers.get("content-length"));
   if (
     Number.isFinite(contentLength) &&
@@ -187,6 +199,9 @@ export async function POST(request: Request) {
     if (filename.endsWith(".pdf") && extractedText.length < 40) {
       const apiKey = process.env.GEMINI_API_KEY?.trim();
       if (!apiKey) throw new Error("GEMINI_API_KEY_MISSING");
+
+      const aiLimit = await limitAccount("gemini", userId);
+      if (aiLimit) return limitResponse(aiLimit);
 
       const { data: quotaData, error: quotaError } = await supabase.rpc(
         "consume_analysis_quota",

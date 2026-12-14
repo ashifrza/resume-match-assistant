@@ -11,6 +11,11 @@ import {
 type AuthMode = "login" | "signup" | "forgot" | "reset";
 
 const errorMessages: Record<string, string> = {
+  "slow-login": "Too many sign-in attempts. Wait five minutes before trying again.",
+  "slow-signup": "Too many sign-up attempts. Check your inbox or try again in ten minutes.",
+  "slow-recovery": "Please wait a minute before requesting another reset email. Use the newest link in your inbox.",
+  limited: "The sign-in service has reached a temporary limit. Wait a while before trying again.",
+  busy: "We couldn't check the request limit. Try again in 30 seconds.",
   credentials: "We could not sign you in with those details. Check your email and password and try again.",
   invalid: "Use a valid email, matching passwords, and a password with at least 8 characters.",
   signup: "We could not create the account. Check the email and try again, or sign in if you already registered.",
