@@ -8,6 +8,7 @@ import { testReports } from "./reports.mjs";
 import { testBilling } from "./billing.mjs";
 import { testIsolation } from "./isolation.mjs";
 import { testAuth } from "./auth.mjs";
+import { testOcr } from "./ocr.mjs";
 
 const env = process.env;
 // Keep browser, API requests and the server on one isolated IPv4 listener.
@@ -18,6 +19,7 @@ const appOrigin = "http://localhost:3000";
 const webhookSecret = "whsec_" + randomUUID();
 const live = process.argv.includes("--live");
 const filesOnly = process.argv.includes("--files");
+const ocrOnly = process.argv.includes("--ocr");
 const isolation = process.argv.includes("--isolation");
 const authOnly = process.argv.includes("--auth");
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -118,8 +120,8 @@ async function runSuite(browser) {
     assert.equal(errors.length, 0, "Browser runtime errors: " + errors.join(", "));
     return;
   }
-  if (!live && !filesOnly && !isolation) {
-    console.log("SKIP signed-in tests. Use --auth, --files, --isolation or --live with a test project.");
+  if (!live && !filesOnly && !isolation && !ocrOnly) {
+    console.log("SKIP signed-in tests. Use --auth, --files, --ocr, --isolation or --live with a test project.");
     return;
   }
   await withAccount(async account => {
@@ -132,6 +134,10 @@ async function runSuite(browser) {
     await page.locator(".usage-card").waitFor();
     assert.match(await page.locator(".usage-card").innerText(), /0 of 5 used/i);
     console.log("PASS Sign-in and fresh Free dashboard");
+    if (ocrOnly) {
+      await testOcr({ page, origin, client });
+      return;
+    }
     if (isolation) {
       await withAccount(other => testIsolation({ page, origin, account, other }));
       return;
@@ -151,13 +157,14 @@ async function runSuite(browser) {
 }
 
 async function main() {
-  assert.ok([filesOnly, live, isolation, authOnly].filter(Boolean).length <= 1, "Choose one signed-in test mode");
+  assert.ok([filesOnly, live, isolation, authOnly, ocrOnly].filter(Boolean).length <= 1, "Choose one signed-in test mode");
   assert.equal(env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, ""), appOrigin);
   assert.ok(env.STRIPE_SECRET_KEY?.startsWith("sk_test_"), "Test Stripe key required");
   // Keep the test signing secret local to this child server. Never attach to an existing server.
-  const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", port], {
+  const preload = ocrOnly ? ["--import", "./tests/e2e/ocr-provider.mjs"] : [];
+  const server = spawn(process.execPath, [...preload, "node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", port], {
     windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
-    env: { ...env, STRIPE_WEBHOOK_SECRET: webhookSecret },
+    env: { ...env, STRIPE_WEBHOOK_SECRET: webhookSecret, ...(ocrOnly && { GEMINI_API_KEY: "test-ocr-only" }) },
   });
   let browser;
   try {

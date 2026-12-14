@@ -124,9 +124,7 @@ export default async function BillingPage({
         <div>
           <div className="breadcrumb">Workspace / Plan &amp; billing</div>
           <h1>Your plan and usage</h1>
-          <p>
-            Check your monthly allowance and manage your test subscription.
-          </p>
+          <p>Check your monthly allowance and manage your test subscription.</p>
         </div>
         <Link className="button button-outline" href="/analyze">
           <Icon name="plus" size={15} /> New analysis

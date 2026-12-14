@@ -52,7 +52,7 @@ const faqs = [
   },
   {
     question: "What happens to my resume and job description?",
-    answer: "The text is sent to Gemini for analysis and saved with your report in your private account history so you can revisit or compare it later.",
+    answer: "Matchwise reads uploads on the server without saving the file. If a scan needs text extraction, we ask before sending the entire PDF to Gemini. When you analyze, Gemini receives the text and Matchwise saves it with your report in private history.",
   },
   {
     question: "Can I try it without paying?",
@@ -228,7 +228,7 @@ export default function Home() {
 
       <section className="privacy-section page-container" aria-label="Privacy note">
         <div className="privacy-icon"><LockKeyhole size={18} /></div>
-        <div><p className="landing-kicker">YOUR TEXT, YOUR ACCOUNT</p><p>Your resume and job description are sent to Gemini for analysis and saved with the report in your private history. Leave out details you do not need to share.</p></div>
+        <div><p className="landing-kicker">YOUR TEXT, YOUR ACCOUNT</p><p>Use sample data without personal or confidential details. Gemini receives your text for analysis. You can export saved reports in Settings and delete them in History.</p></div>
         <Link href="/settings">Account data <ArrowUpRight size={15} /></Link>
       </section>
 

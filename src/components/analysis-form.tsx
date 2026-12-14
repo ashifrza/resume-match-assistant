@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useState, type ChangeEvent, type DragEvent } from "react";
+import { useActionState, useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { FileScan } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { analyzeResumeAction, type AnalyzeResumeState } from "@/app/analyze/actions";
 import { Icon } from "@/components/icon";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { sampleJob, sampleResume } from "@/lib/demo-data";
 
 const initialAnalysisState: AnalyzeResumeState = {
@@ -30,6 +32,8 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
   const [job, setJob] = useState(initialData?.jobDescription ?? sampleJob);
   const [editedResult, setEditedResult] = useState<AnalyzeResumeState["analysis"]>(null);
   const [uploadPending, setUploadPending] = useState(false);
+  const [scan, setScan] = useState<File | null>(null);
+  const resumeEditor = useRef<HTMLTextAreaElement>(null);
   const [dropActive, setDropActive] = useState(false);
   const [uploadFeedback, setUploadFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [state, formAction, pending] = useActionState(analyzeResumeAction, initialAnalysisState);
@@ -50,16 +54,23 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
     if (state.analysis) setEditedResult(state.analysis);
   }
 
-  async function uploadResumeFile(file: File) {
-    if (!file) return;
+  async function uploadResumeFile(file: File, allowOcr = false) {
+    if (uploadPending || pending) return;
 
+    setScan(null);
     setUploadPending(true);
     setUploadFeedback(null);
     try {
       const formData = new FormData();
       formData.append("file", file);
+      if (allowOcr) formData.append("allowOcr", "true");
       const response = await fetch("/api/resume/parse", { method: "POST", body: formData });
       const result: unknown = await response.json();
+      if (!allowOcr && response.ok && typeof result === "object" && result !== null &&
+          "needsOcr" in result && result.needsOcr === true) {
+        setScan(file);
+        return;
+      }
       if (!response.ok || typeof result !== "object" || result === null || !("text" in result) || typeof result.text !== "string") {
         const message = typeof result === "object" && result !== null && "error" in result && typeof result.error === "string"
           ? result.error
@@ -73,10 +84,9 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
       setUploadFeedback({
         type: "success",
         message: usedOcr
-          ? `Loaded ${file.name} with Gemini OCR. OCR used one monthly request; analyzing uses another. Review the text carefully.`
+          ? `Loaded ${file.name} with Gemini OCR. Review the text before using another request for analysis.`
           : `Loaded ${file.name}. Review the extracted text before analyzing.`,
       });
-      if (usedOcr) router.refresh();
     } catch (error) {
       setUploadFeedback({
         type: "error",
@@ -84,6 +94,8 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
       });
     } finally {
       setUploadPending(false);
+      // A failed transcription can still consume a request.
+      if (allowOcr) router.refresh();
     }
   }
 
@@ -128,8 +140,8 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
           </div>
           <div className="form-field">
             <div className="field-heading"><label htmlFor="resume-text">Resume</label><span>{resume.length.toLocaleString()} / 12,000</span></div>
-            <textarea id="resume-text" name="resumeText" value={resume} onChange={(event) => editInput(setResume, event.target.value)} minLength={40} maxLength={12000} required aria-describedby="resume-hint" />
-            <div className="field-hint" id="resume-hint"><span>Upload a file or paste the text here. Review extracted text before analyzing.</span></div>
+            <textarea ref={resumeEditor} id="resume-text" name="resumeText" value={resume} readOnly={uploadPending} onChange={(event) => editInput(setResume, event.target.value)} minLength={40} maxLength={12000} required aria-describedby="resume-hint" />
+            <div className="field-hint" id="resume-hint"><span>Use sample data. Leave out names, contact details and confidential information.</span></div>
             <div className={`resume-upload${dropActive ? " is-drop-active" : ""}`} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
               <label className={`button button-outline resume-upload-button${uploadPending || pending ? " disabled" : ""}`} htmlFor="resume-file" aria-disabled={uploadPending || pending}>
                 {uploadPending ? "Reading resume…" : "Upload a file"}
@@ -143,7 +155,7 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
                 disabled={uploadPending || pending}
                 aria-describedby="resume-upload-hint"
               />
-              <span id="resume-upload-hint">PDF, DOCX, or TXT · up to 4 MB. Drop a file here or choose one. Scanned PDF OCR uses one monthly request.</span>
+              <span id="resume-upload-hint">Drop a PDF, DOCX or TXT here. Up to 4 MB and 10 PDF pages. We’ll ask before sending a scan to Gemini.</span>
             </div>
             {uploadFeedback && <p className={`upload-feedback ${uploadFeedback.type}`} role={uploadFeedback.type === "error" ? "alert" : "status"}>{uploadFeedback.message}</p>}
           </div>
@@ -157,14 +169,45 @@ export function AnalysisForm({ monthlyLimit, initialData }: { monthlyLimit: numb
         <p className="analysis-pending" role="status">{pending ? "Comparing the resume with the job description..." : ""}</p>
         <div className="form-actions"><p><strong>Uses 1 monthly request.</strong> Your submitted text is sent to Gemini and saved with the report in private history.</p><button className="button button-primary" type="submit" disabled={pending || uploadPending}>{pending || uploadPending ? <span className="analysis-spinner" aria-hidden="true" /> : <Icon name="arrow-right" size={15} />}{pending ? "Analyzing your resume…" : uploadPending ? "Reading resume…" : "Analyze and save report"}</button></div>
       </form>
+      <Dialog open={scan !== null} onOpenChange={open => { if (!open) setScan(null); }}>
+        <DialogContent onCloseAutoFocus={event => {
+          event.preventDefault();
+          resumeEditor.current?.focus();
+        }}>
+          <DialogHeader>
+            <DialogTitle>Send this PDF to Gemini?</DialogTitle>
+          </DialogHeader>
+          <div className="ocr-file">
+            <FileScan size={22} aria-hidden="true" />
+            <span>{scan?.name}</span>
+          </div>
+          <DialogDescription>
+            We couldn’t extract enough text. To read the scan, Google Gemini needs the entire PDF,
+            including images and personal details. Only continue with sample data.
+          </DialogDescription>
+          <p>
+            OCR uses <strong>1 monthly request</strong> once it starts, even if it fails.
+            Analysis uses another. You can cancel and paste text instead.
+          </p>
+          <div className="dialog-actions">
+            <DialogClose asChild>
+              <button type="button" className="button button-outline">Cancel</button>
+            </DialogClose>
+            <button type="button" className="button button-primary" disabled={!scan || uploadPending}
+              onClick={() => { if (scan) void uploadResumeFile(scan, true); }}>
+              Send PDF to Gemini
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <aside className="panel how-panel">
         <h2>How this step works</h2>
         <ol className="how-list">
           <li><span>1</span>Upload a resume or paste its text, then add the job description.</li>
-          <li><span>2</span>Review the extracted text. Scanned PDFs are sent to Gemini for OCR; the original upload is not stored by the app.</li>
+          <li><span>2</span>Review the extracted text. If the PDF needs OCR, you choose whether to send the file to Gemini.</li>
           <li><span>3</span>The report and submitted text are saved to your Supabase history. Uploaded files are not stored.</li>
         </ol>
-        <div className="privacy-note" style={{ marginTop: 17 }}><Icon name="shield" size={15} />Submitted text is sent to Google Gemini and saved in Supabase. Scanned PDFs are sent to Gemini for OCR when uploaded. Google may use content submitted through the free Gemini tier to improve its products. Use sample text instead of real personal information.</div>
+        <div className="privacy-note" style={{ marginTop: 17 }}><Icon name="shield" size={15} /><span>Use fictional examples. Google may use inputs to improve its products under the unpaid Gemini terms. You can delete saved reports in History or export them from Settings.</span></div>
         <p className="quota-note">Your account gets {monthlyLimit} Gemini requests per UTC month. A request uses one slot when it starts, even if Gemini returns an error.</p>
         <button type="button" className="text-link" onClick={resetSample} disabled={uploadPending || pending} style={{ marginTop: 15, background: "none", border: 0, padding: 0, cursor: "pointer" }}>Restore sample text</button>
       </aside>

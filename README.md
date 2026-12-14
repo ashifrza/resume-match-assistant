@@ -50,7 +50,7 @@ Run `supabase/migrations/20261028000000_add_monthly_analysis_quota.sql` in **Sup
 
 ## Step 7: Upload a resume file
 
-On `/analyze`, choose a PDF, DOCX, or TXT file up to 4 MB. The server extracts the text and puts it in the existing editable resume field; review it before submitting. PDFs are limited to 10 pages and extracted resumes to 12,000 characters. Scanned PDFs with too little selectable text use Gemini OCR. The PDF is sent to Gemini for transcription, and the OCR call uses one monthly request; running the resume comparison uses another. The original file is parsed in memory and is not stored by the app.
+On `/analyze`, choose a sample PDF, DOCX or TXT file up to 4 MB. The server parses it in memory without saving the original file. PDFs are limited to 10 pages and extracted resumes to 12,000 characters. Review the text in the editor before analyzing. If a PDF needs OCR, you can cancel and paste text or choose to send the entire PDF to Gemini.
 
 ## Step 8: Prepare plans and billing
 
@@ -96,7 +96,7 @@ The History page lets a signed-in user delete one of their own saved comparisons
 
 ## Step 13: Extract text from scanned PDFs
 
-If a PDF has fewer than 40 selectable text characters, the upload route sends the PDF to Gemini for text extraction. The server reserves one slot using the same atomic monthly quota before making that call, and failed OCR calls still count. The extracted text is returned for the user to review; the separate Analyze action consumes another slot. OCR requires `GEMINI_API_KEY` and uses the configured `GEMINI_MODEL`. No database migration is needed.
+If a PDF has fewer than 40 selectable characters, the first upload returns `needsOcr: true` without contacting Gemini or reserving monthly quota. Cancel, Escape and closing the dialog leave the resume unchanged. Choosing **Send PDF to Gemini** resubmits that file with `allowOcr=true`. The server validates it again, reserves one monthly request and sends the full document to Gemini for transcription. Both uploads count toward the upload rate limit. A failed Gemini call still uses the reserved request. Analyzing the edited text is a separate request. OCR uses `GEMINI_API_KEY` and `GEMINI_MODEL`. No database migration is needed.
 
 ## Step 14: Personalize the dashboard
 
@@ -172,12 +172,13 @@ The default run checks signed-out redirects, upload and export access, billing e
 
 For signed-in tests, use a test Supabase project with all migrations applied and a server-only Supabase secret. Each run creates temporary accounts with synthetic data. Let it finish so the runner can remove its fixtures.
 
+- `pnpm test:e2e --ocr` tests consent and cancellation on synthetic scanned PDFs. A local Gemini stub checks the submitted bytes and simulates a provider failure. The real quota counter uses two slots on the disposable test account only.
 - `pnpm test:e2e --files` checks login, TXT, DOCX and text PDF uploads, invalid files, and A4 print output from a sample report. It skips paid AI analysis and Stripe session creation.
 - `pnpm test:e2e --auth` checks signup validation, confirmation, password recovery, used links, sign-in and sign-out. It generates links for a temporary account using Supabase Admin and sends no emails. Run `node --test tests/*.test.mjs` for offline redirect, PKCE, session and rate-limit checks.
 - `pnpm test:e2e --isolation` uses two temporary Free accounts. It checks report visibility, direct URLs, private export, quota separation and deletion through Settings. It consumes one test quota slot without calling Gemini or creating Stripe objects.
 - `pnpm test:e2e --live` runs the upload checks and uses two real Gemini requests for a new report and a linked revision. It checks history, pagination, deletion, JSON export and the monthly quota. Configure a Gemini key and model, recurring Stripe test price and test billing portal. Provider quotas or Gemini charges may apply.
 
-The billing test creates and expires a Stripe Checkout session, then uses a separate Stripe test subscription. It signs local webhook requests with a temporary secret, checks replay and cancellation, and removes the test customer. Stripe keeps sandbox event history. Hosted card entry, email delivery, scanned PDF OCR and public webhook delivery are outside these tests.
+The billing test creates and expires a Stripe Checkout session, then uses a separate Stripe test subscription. It signs local webhook requests with a temporary secret, checks replay and cancellation, and removes the test customer. Stripe keeps sandbox event history. Hosted card entry, email delivery, live Gemini OCR accuracy and public webhook delivery are outside these tests.
 
 ### Database isolation tests
 

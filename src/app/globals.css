@@ -122,6 +122,72 @@ h1,
   font-feature-settings: "tnum" 1, "lnum" 1;
 }
 
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgb(8 22 16 / 52%);
+}
+
+.dialog-content {
+  position: fixed;
+  z-index: 1101;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: min(32rem, 100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(20px, 4vw, 28px);
+  border-radius: var(--radius-panel);
+  color: var(--foreground);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.dialog-header { padding-right: 36px; }
+.dialog-title {
+  margin: 0;
+  font: 540 clamp(24px, 4vw, 29px)/1.15 var(--font-fraunces), Georgia, serif;
+  letter-spacing: -.03em;
+}
+.dialog-content p { margin: 0; }
+.dialog-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.dialog-close:hover { background: var(--surface); }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 4px; }
+.ocr-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ocr-file svg { flex: none; color: var(--primary); }
+@media (max-width: 420px) {
+  .dialog-actions .button { width: 100%; }
+}
+
 .glass-surface {
   border: 1px solid var(--glass-border);
   background: var(--surface-raised);

@@ -26,6 +26,12 @@ This review covers the repository, local configuration, an existing local produc
 - [Quota functions](supabase/migrations/20261204000000_add_plan_aware_analysis_quota.sql) use the signed-in account and an atomic monthly counter. The source defines 5 Free or 50 qualifying Pro requests per UTC month. The [version trigger](supabase/migrations/20261208000000_add_report_version_tracking.sql) checks common ownership.
 - In a signed-out local production run, `/`, `/login` and `/setup` returned 200. The dashboard response streamed a login redirect with HTTP 200 and private, no-store caching. History export returned 401. The successful export code sets private, no-store and nosniff. No signed-in customer records were accessed for this review.
 
+### Scanned PDF consent · 14 December 2026
+
+- The [upload handler](src/app/api/resume/parse/route.ts) checks the file on the app server. If it needs OCR, the [analysis form](src/components/analysis-form.tsx) asks before sending the entire PDF to Gemini. Consent applies to that upload only. Pasting text remains an option.
+- The [browser test](tests/e2e/ocr.mjs) uses a synthetic scan, a local Gemini substitute and a temporary Supabase account. It checks cancellation, the approved PDF's byte digest, monthly usage and preservation of the draft after an OCR failure.
+- This test covers the handoff to Gemini. It does not measure real OCR accuracy or establish retention, backup deletion or the Gemini project's billing classification. Continue testing with synthetic data.
+
 ### Authentication and recovery follow-up · 14 December 2026
 
 The project dashboard showed email signup and confirmation enabled, anonymous login disabled, and an email OTP lifetime of 3,600 seconds. Refresh token reuse detection was on with a ten-second reuse interval. Both the absolute session time limit and inactivity timeout were unset. Secure password change and the current-password requirement were off. The reset form accepts an authenticated session, so review provider-side reauthentication before launch.
