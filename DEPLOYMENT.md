@@ -45,7 +45,7 @@ This is a preview deployment checklist for the current learning project. It does
 
 2. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) with a verified sender before testing delivery outside the project team. Keep credentials in Supabase. Disable email link tracking that rewrites verification links. Check the project's email limits before repeating requests.
 3. With an approved test inbox, sign up, confirm, sign out and request one password reset. Open the newest message on the same device and browser profile. [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow) needs the verifier saved when the request began. Confirm the final address has no code or token and sign in with the new password.
-4. Filter query strings for `/auth/confirm` in hosting logs, analytics and error reporting. The Next.js development log filter applies only to local request logging.
+4. Filter callback URLs, query strings, cookies and authorization headers in hosting logs, analytics and error reporting. Matchwise disables Next.js development request logging locally.
 5. Review the project's password change and session timeout settings with the owner. Verify recovery and reauthentication in staging before enabling additional requirements.
 
 ## Manual acceptance checks
@@ -58,6 +58,21 @@ Run these in the user's own signed-in browser after Preview is configured. Do no
 - Confirm signup or password-reset email links return to the Preview domain and complete the flow.
 - Run a test checkout and wait for the hosted Stripe webhook to return HTTP 200. Refresh Billing and confirm the status comes from the webhook, then validate cancellation sync if needed.
 - Check `/dashboard`, `/analyze`, `/history`, `/billing`, a saved report, and `/settings` at desktop and narrow viewport sizes.
+
+## Server error monitoring
+
+Matchwise emits one JSON line to the server's stderr stream for selected failures. Filter by `service = matchwise` and `alert = true` in a log destination. The [event catalog](src/lib/monitoring.ts) defines each severity. The [Next.js request error hook](https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation) also covers server rendering, route handlers, actions and proxy failures.
+
+Each event has its own five-minute window per running instance. A critical event marks its first occurrence, an error marks its third and a warning marks its tenth. Repeats are sampled after the first three. Use the latest count in each window, never the sum of the sampled counts. Cold starts reset counters. For service-wide detection, aggregate events centrally across instances and alert separately on platform 5xx rates, failed Stripe deliveries and provider spending.
+
+| Event | First check |
+| --- | --- |
+| `stripe.webhook`, `stripe.sync`, `billing.bind` | Inspect sandbox delivery status and Supabase availability. Retry a failed delivery after the cause is fixed. |
+| `auth.email_limit`, `auth.recovery`, `auth.signup` | Check Supabase Auth delivery limits, SMTP health and provider errors. |
+| `gemini.analysis`, `gemini.ocr`, `gemini.config` | Check model access, provider quota and service status. Use synthetic samples for reproduction. |
+| `reports.save`, `limits.unavailable`, `quota.*` | Check database connectivity, migrations and service permissions. Avoid retrying an analysis until you know whether quota was reserved. |
+
+For a local check, run `node --test tests/monitoring.test.mjs` and then `pnpm test:e2e --ocr` after a production build with the test environment. The latter checks a signature rejection and a simulated Gemini outage. No external notification destination is configured by the app. Before public launch, connect the host's log alerts to an operator and verify delivery with synthetic data. Check the host, framework and SDK output separately for sensitive data following [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude).
 
 ## Before a production launch
 

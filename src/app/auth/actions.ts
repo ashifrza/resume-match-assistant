@@ -1,5 +1,6 @@
 "use server";
 
+import { recordFailure } from "@/lib/monitoring";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAppUrl, hasSupabaseConfig } from "@/lib/supabase/env";
@@ -37,6 +38,7 @@ export async function signInAction(formData: FormData) {
   if (limited) redirect(`/login?error=${limited.status === 429 ? "slow-login" : "busy"}&next=${encodeURIComponent(next)}`);
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error && (!error.status || error.status >= 500)) recordFailure("auth.login", error.status);
   if (error?.status === 429) redirect(`/login?error=limited&next=${encodeURIComponent(next)}`);
   if (error)
     redirect(`/login?error=credentials&next=${encodeURIComponent(next)}`);
@@ -64,16 +66,11 @@ export async function signUpAction(formData: FormData) {
       emailRedirectTo: `${getAppUrl()}/auth/confirm?next=${encodeURIComponent("/dashboard")}`,
     },
   });
+  if (error?.code === "over_email_send_rate_limit") recordFailure("auth.email_limit", 429);
+  else if (error && (!error.status || error.status >= 500)) recordFailure("auth.signup", error.status);
   if (error?.code === "over_email_send_rate_limit") redirect("/signup?error=email-limit");
   if (error?.status === 429) redirect("/signup?error=limited");
   if (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error(
-        "Supabase sign-up failed:",
-        error.status,
-        error.code,
-      );
-    }
     redirect("/signup?error=signup");
   }
 
@@ -92,16 +89,11 @@ export async function requestPasswordResetAction(formData: FormData) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${getAppUrl()}/auth/confirm?next=${encodeURIComponent("/reset-password")}`,
   });
+  if (error?.code === "over_email_send_rate_limit") recordFailure("auth.email_limit", 429);
+  else if (error && (!error.status || error.status >= 500)) recordFailure("auth.recovery", error.status);
   if (error?.code === "over_email_send_rate_limit") redirect("/forgot-password?error=email-limit");
   if (error?.status === 429) redirect("/forgot-password?error=limited");
   if (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error(
-        "Supabase password reset request failed:",
-        error.status,
-        error.code,
-      );
-    }
     redirect("/forgot-password?error=request");
   }
 
@@ -121,6 +113,7 @@ export async function updatePasswordAction(formData: FormData) {
     redirect("/forgot-password?error=expired");
 
   const { error } = await supabase.auth.updateUser({ password });
+  if (error && (!error.status || error.status >= 500)) recordFailure("auth.password", error.status);
   if (error) redirect("/reset-password?error=update");
 
   revalidatePath("/", "layout");
@@ -130,7 +123,8 @@ export async function updatePasswordAction(formData: FormData) {
 export async function signOutAction() {
   configured();
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
+  if (error) recordFailure("auth.signout", error.status);
   revalidatePath("/", "layout");
   redirect("/login?message=signed-out");
 }

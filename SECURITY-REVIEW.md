@@ -26,6 +26,19 @@ This review covers the repository, local configuration, an existing local produc
 - [Quota functions](supabase/migrations/20261204000000_add_plan_aware_analysis_quota.sql) use the signed-in account and an atomic monthly counter. The source defines 5 Free or 50 qualifying Pro requests per UTC month. The [version trigger](supabase/migrations/20261208000000_add_report_version_tracking.sql) checks common ownership.
 - In a signed-out local production run, `/`, `/login` and `/setup` returned 200. The dashboard response streamed a login redirect with HTTP 200 and private, no-store caching. History export returned 401. The successful export code sets private, no-store and nosniff. No signed-in customer records were accessed for this review.
 
+### Application error monitoring · 14 December 2026
+
+- The [server logger](src/lib/monitoring.ts) accepts a fixed event name and an optional numeric status. It emits severity, timestamp, a per-instance count and an alert flag. It does not serialize exceptions, headers, request paths, provider messages or form values. The [request error hook](src/instrumentation.ts) records the failure category only. Local incoming request logs are disabled.
+- [Monitoring tests](tests/monitoring.test.mjs) checked field rejection, burst suppression, window resets and log writer failures. A local production browser run detected a rejected Stripe signature and simulated Gemini OCR 503 with no private test marker in server stderr. The compiled hook also passed a synthetic error, callback path and cookie check.
+- [Hosting follow-up](DEPLOYMENT.md#server-error-monitoring) remains open. Verify platform and SDK log filtering, central alert routing and delivery, retention and provider cost alerts. A process-local flag alone cannot notify an operator or detect all distributed failures.
+
+### Stripe sandbox follow-up · 14 December 2026
+
+- [Checkout](src/app/api/billing/checkout/route.ts) binds the customer ID to a signed-in user before opening a session. The [webhook](src/app/api/stripe/webhook/route.ts) only updates an existing customer binding. [Subscription checks](src/lib/billing/subscription.ts) verify account metadata, test mode, one recurring price, quantity and period. A price change away from Pro removes access on the next sync.
+- Duplicate deliveries retrieve current Stripe state and skip equivalent writes. A competing update must match the stored row version or retry with fresh state. A linked subscription takes precedence until canceled or expired. Investigate overlapping subscriptions in Stripe before changing a binding.
+- Unit tests cover wrong prices, ownership, status and replacement. The [browser suite](tests/e2e/billing.mjs) passed against a local production build with signed local deliveries, Stripe sandbox objects and temporary Supabase accounts. It verified Checkout reuse, duplicate delivery, portal creation, account mismatch, scheduled and immediate cancellation, delayed events and renewal with preserved usage.
+- Before sharing a build, reconcile any pre-existing subscriptions against the configured test price and customer. This code does not retroactively revalidate old rows. Start new checkout sessions for unbound accounts. Hosted card entry and public event delivery remain unverified. Keep live payments disabled.
+
 ### Scanned PDF consent · 14 December 2026
 
 - The [upload handler](src/app/api/resume/parse/route.ts) checks the file on the app server. If it needs OCR, the [analysis form](src/components/analysis-form.tsx) asks before sending the entire PDF to Gemini. Consent applies to that upload only. Pasting text remains an option.

@@ -1,5 +1,6 @@
 "use server";
 
+import { recordFailure } from "@/lib/monitoring";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/require-user";
@@ -24,9 +25,7 @@ export async function deleteReportAction(formData: FormData) {
     .maybeSingle();
 
   if (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error("Could not delete saved report:", error.message, error.code);
-    }
+    recordFailure("reports.delete");
     redirect("/history?delete=failed");
   }
   if (!data) redirect("/history?delete=not-found");
