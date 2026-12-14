@@ -7,6 +7,7 @@ import { createClient } from "@supabase/supabase-js";
 import { testReports } from "./reports.mjs";
 import { testBilling } from "./billing.mjs";
 import { testIsolation } from "./isolation.mjs";
+import { testAuth } from "./auth.mjs";
 
 const env = process.env;
 // Keep browser, API requests and the server on one isolated IPv4 listener.
@@ -18,6 +19,7 @@ const webhookSecret = "whsec_" + randomUUID();
 const live = process.argv.includes("--live");
 const filesOnly = process.argv.includes("--files");
 const isolation = process.argv.includes("--isolation");
+const authOnly = process.argv.includes("--auth");
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 const failures = [];
 
@@ -110,8 +112,14 @@ async function runSuite(browser) {
   });
   await check("Signed-out routes and webhook signature checks", () => publicChecks(page));
   assert.equal(errors.length, 0, "Public page errors: " + errors.join(", "));
+  if (authOnly) {
+    const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY, options);
+    await testAuth({ page, origin, admin });
+    assert.equal(errors.length, 0, "Browser runtime errors: " + errors.join(", "));
+    return;
+  }
   if (!live && !filesOnly && !isolation) {
-    console.log("SKIP signed-in tests. Use --files, --isolation or --live with a test project.");
+    console.log("SKIP signed-in tests. Use --auth, --files, --isolation or --live with a test project.");
     return;
   }
   await withAccount(async account => {
@@ -143,7 +151,7 @@ async function runSuite(browser) {
 }
 
 async function main() {
-  assert.ok([filesOnly, live, isolation].filter(Boolean).length <= 1, "Choose one signed-in test mode");
+  assert.ok([filesOnly, live, isolation, authOnly].filter(Boolean).length <= 1, "Choose one signed-in test mode");
   assert.equal(env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, ""), appOrigin);
   assert.ok(env.STRIPE_SECRET_KEY?.startsWith("sk_test_"), "Test Stripe key required");
   // Keep the test signing secret local to this child server. Never attach to an existing server.

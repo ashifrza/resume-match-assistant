@@ -14,21 +14,24 @@ const errorMessages: Record<string, string> = {
   "slow-login": "Too many sign-in attempts. Wait five minutes before trying again.",
   "slow-signup": "Too many sign-up attempts. Check your inbox or try again in ten minutes.",
   "slow-recovery": "Please wait a minute before requesting another reset email. Use the newest link in your inbox.",
+  "email-limit": "The email service has reached its sending limit. Wait before requesting a new link. Repeated requests won’t speed up delivery.",
+  browser: "This browser couldn’t verify the link. Request a fresh link, then open it on the same device and in the same browser profile.",
+  expired: "This reset link or session is no longer valid. Request a new link here and use only the latest email.",
   limited: "The sign-in service has reached a temporary limit. Wait a while before trying again.",
   busy: "We couldn't check the request limit. Try again in 30 seconds.",
   credentials: "We could not sign you in with those details. Check your email and password and try again.",
   invalid: "Use a valid email, matching passwords, and a password with at least 8 characters.",
   signup: "We could not create the account. Check the email and try again, or sign in if you already registered.",
   email: "Enter a valid email address.",
-  request: "We could not send the reset email. Check the Supabase email settings and try again.",
+  request: "We couldn’t send the reset email. Try again later or contact support if this continues.",
   update: "We could not update the password. Request a new reset link and try again.",
   callback: "That email link is invalid or expired. Request a new link and try again.",
   "delete-account": "We signed you out but could not delete the account. Sign in and try again, or contact the project administrator.",
 };
 
 const successMessages: Record<string, string> = {
-  "check-email": "Account request received. Check your inbox for the confirmation link before signing in.",
-  sent: "If an account uses that email, password reset instructions will arrive shortly.",
+  "check-email": "Check your inbox. Open the latest confirmation link in this browser profile on this device.",
+  sent: "If an account uses that email, you’ll receive a reset link. Open the latest link in this browser profile on this device.",
   "signed-out": "You have signed out.",
   "account-deleted": "Your account and saved data have been deleted.",
 };

@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabaseConfig } from "@/lib/supabase/env";
-
 import { safeNextPath } from "./safe-next-path";
 
 export async function requireUser(nextPath: string) {

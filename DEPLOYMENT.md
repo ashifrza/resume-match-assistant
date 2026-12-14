@@ -34,6 +34,20 @@ This is a preview deployment checklist for the current learning project. It does
 5. For hosted test webhooks, register `https://<preview-host>/api/stripe/webhook` in Stripe test mode and listen for `customer.subscription.created`, `customer.subscription.updated`, and `customer.subscription.deleted`. Put that endpoint's `whsec_` value in the Preview environment. A Stripe CLI listener that forwards to localhost is for local development and cannot receive events from a hosted Preview deployment.
 6. Enable the Stripe customer portal in test mode if validating **Manage subscription**. Use Stripe's test payment methods only. Stripe test and live keys and webhook signing secrets are separate; moving to live mode requires a separate review and is not supported by this code today. See [Stripe API keys](https://docs.stripe.com/keys).
 
+## Authentication and recovery
+
+1. Set the Supabase Site URL to the intended HTTPS application origin. Check the [redirect allow list](https://supabase.com/docs/guides/auth/redirect-urls) for both paths on each approved origin. Match the hostname used in the browser and `NEXT_PUBLIC_APP_URL`.
+
+   ```text
+   /auth/confirm?next=%2Fdashboard
+   /auth/confirm?next=%2Freset-password
+   ```
+
+2. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) with a verified sender before testing delivery outside the project team. Keep credentials in Supabase. Disable email link tracking that rewrites verification links. Check the project's email limits before repeating requests.
+3. With an approved test inbox, sign up, confirm, sign out and request one password reset. Open the newest message on the same device and browser profile. [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow) needs the verifier saved when the request began. Confirm the final address has no code or token and sign in with the new password.
+4. Filter query strings for `/auth/confirm` in hosting logs, analytics and error reporting. The Next.js development log filter applies only to local request logging.
+5. Review the project's password change and session timeout settings with the owner. Verify recovery and reauthentication in staging before enabling additional requirements.
+
 ## Manual acceptance checks
 
 Run these in the user's own signed-in browser after Preview is configured. Do not share account passwords or secret values.

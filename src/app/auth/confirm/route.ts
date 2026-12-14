@@ -15,10 +15,11 @@ const acceptedOtpTypes = new Set<EmailOtpType>([
 
 export async function GET(request: NextRequest) {
   function finish(path: string) {
-    const response = NextResponse.redirect(new URL(path, request.url));
-    response.headers.set("Cache-Control", "private, no-store");
-    response.headers.set("Referrer-Policy", "no-referrer");
-    return response;
+    // A root-relative destination preserves the host that received the session cookie.
+    return new NextResponse(null, {
+      status: 307,
+      headers: { Location: path, "Cache-Control": "private, no-store" },
+    });
   }
   if (!hasSupabaseConfig()) return finish("/setup");
 

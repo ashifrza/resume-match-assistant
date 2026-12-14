@@ -64,6 +64,7 @@ export async function signUpAction(formData: FormData) {
       emailRedirectTo: `${getAppUrl()}/auth/confirm?next=${encodeURIComponent("/dashboard")}`,
     },
   });
+  if (error?.code === "over_email_send_rate_limit") redirect("/signup?error=email-limit");
   if (error?.status === 429) redirect("/signup?error=limited");
   if (error) {
     if (process.env.NODE_ENV !== "production") {

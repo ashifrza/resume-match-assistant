@@ -26,6 +26,14 @@ This review covers the repository, local configuration, an existing local produc
 - [Quota functions](supabase/migrations/20261204000000_add_plan_aware_analysis_quota.sql) use the signed-in account and an atomic monthly counter. The source defines 5 Free or 50 qualifying Pro requests per UTC month. The [version trigger](supabase/migrations/20261208000000_add_report_version_tracking.sql) checks common ownership.
 - In a signed-out local production run, `/`, `/login` and `/setup` returned 200. The dashboard response streamed a login redirect with HTTP 200 and private, no-store caching. History export returned 401. The successful export code sets private, no-store and nosniff. No signed-in customer records were accessed for this review.
 
+### Authentication and recovery follow-up · 14 December 2026
+
+The project dashboard showed email signup and confirmation enabled, anonymous login disabled, and an email OTP lifetime of 3,600 seconds. Refresh token reuse detection was on with a ten-second reuse interval. Both the absolute session time limit and inactivity timeout were unset. Secure password change and the current-password requirement were off. The reset form accepts an authenticated session, so review provider-side reauthentication before launch.
+
+The [callback](src/app/auth/confirm/route.ts) now keeps redirects on the browser's original host and returns private, non-cacheable responses with no referrer. The app distinguishes missing PKCE verification, expired reset links and provider email limits. The [browser test](tests/e2e/auth.mjs) used a temporary account on the configured Supabase project, with links generated via the Admin API. Signup confirmation, password reset, rejection of a used link, sign-out, new-password login and protected routes after cookie removal passed. The account was removed. The [offline tests](tests/auth-session.test.mjs) simulated a rejected refresh and a same-profile PKCE exchange.
+
+**Email delivery is still a release blocker.** Custom SMTP was off, the Site URL was localhost and the additional redirect list was empty. No emails were sent and no dashboard settings were changed. Complete the [deployment checks](DEPLOYMENT.md#authentication-and-recovery) on the intended HTTPS origin, including inbox delivery and a real PKCE round trip.
+
 ### Account isolation follow-up · 14 December 2026
 
 The configured Supabase project's read-only catalog check found RLS enabled on all four application tables. Anonymous clients had no table access. Authenticated clients could select, insert and delete their own reports and read their own subscription. They had no direct table access to usage or request windows. The quota functions were available to signed-in users. The request limiter and version trigger functions denied direct execution by both client roles. All three user foreign keys specified cascading deletion.

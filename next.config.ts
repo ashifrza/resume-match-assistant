@@ -33,7 +33,10 @@ const nextConfig: NextConfig = {
     if (!dev && process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://")) {
       headers.push({ key: "Strict-Transport-Security", value: "max-age=31536000" });
     }
-    return [{ source: "/:path*", headers }];
+    return [
+      { source: "/:path*", headers },
+      { source: "/auth/confirm", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+    ];
   },
   turbopack: {
     rules: {
