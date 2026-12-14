@@ -13,14 +13,14 @@ This is a preview deployment checklist for the current learning project. It does
 
 ## Preview environment
 
-1. Create a Vercel Preview deployment from the repository and inspect its build output. Keep the deployment on a Preview URL while validating it. Vercel keeps Preview and Production environments separate, with separate environment variables; see [Vercel environments](https://vercel.com/docs/deployments/environments).
-2. Add these variables to the Vercel **Preview** environment only:
+1. Sign in with `vercel login` and check the active account with `vercel whoami`. Select the intended team and a Next.js project. Confirm that [Vercel Authentication](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/vercel-authentication) protects previews before adding credentials. Use `vercel deploy --dry --json` to inspect the source list. The [CLI upload rules](.vercelignore) exclude local environment files, build artifacts, tests and migration scripts.
+2. Configure the following values in the Vercel **Preview** environment only. Use sensitive storage for server secrets and keep values out of shell arguments, screenshots and build logs.
 
    | Variable | Preview value |
    | --- | --- |
    | `NEXT_PUBLIC_SUPABASE_URL` | The intended Supabase project's URL |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | That project's publishable key |
-   | `NEXT_PUBLIC_APP_URL` | The exact HTTPS Preview URL being tested |
+   | `NEXT_PUBLIC_APP_URL` | Leave unset for the generated Preview URL, or set to a stable protected HTTPS Preview alias |
    | `GEMINI_API_KEY` | A restricted development key with suitable quota |
    | `GEMINI_MODEL` | The model currently configured for this project |
    | `STRIPE_SECRET_KEY` | A Stripe test key beginning `sk_test_` |
@@ -29,9 +29,9 @@ This is a preview deployment checklist for the current learning project. It does
    | `SUPABASE_SECRET_KEY` | The server-only Supabase secret key |
 
    Keep `SUPABASE_SECRET_KEY`, Gemini, and Stripe secrets server-side. Do not add them to variables prefixed with `NEXT_PUBLIC_`. Vercel applies environment variables to new deployments; redeploy after changing them. See [Vercel environment variables](https://vercel.com/docs/environment-variables).
-3. In Supabase Auth URL Configuration, set the Site URL to the intended application URL and allow the exact production callback path when a production domain exists. For Preview, allow the Preview URL's `/auth/confirm` callback and the project's local callback separately. Supabase recommends exact production redirect URLs and permits controlled wildcard patterns for preview deployments; see [Supabase redirect URL configuration](https://supabase.com/docs/guides/auth/redirect-urls).
+3. Run `vercel deploy --environment preview` for the selected project. Check that the target says Preview, verify that a signed-out browser encounters deployment protection, then open the authenticated deployment. [Next configuration](next.config.ts) uses Vercel's [generated hostname](https://vercel.com/docs/environment-variables/system-environment-variables#vercel_url) at build time if the Preview URL is unset. Use the same origin throughout the browser session and for billing callbacks. A new deployment can change the generated hostname. Update the Supabase redirect allow list for that exact host or use a stable protected Preview alias. Preserve existing local redirects and the production Site URL. See [Supabase redirect URL configuration](https://supabase.com/docs/guides/auth/redirect-urls).
 4. Verify all migrations in `supabase/migrations` on the target project. Apply [request limits](supabase/migrations/20261214000000_add_request_limits.sql) before deploying this version on Vercel. Other multi-instance hosts must set `RATE_LIMIT_STORE=supabase` server-side after applying the migration. Shared limits require the Supabase server secret. If the counter is unavailable the protected actions pause, and uploads return 503. Check a new test sign-in and an upload after deployment.
-5. For hosted test webhooks, register `https://<preview-host>/api/stripe/webhook` in Stripe test mode and listen for `customer.subscription.created`, `customer.subscription.updated`, and `customer.subscription.deleted`. Put that endpoint's `whsec_` value in the Preview environment. A Stripe CLI listener that forwards to localhost is for local development and cannot receive events from a hosted Preview deployment.
+5. Before enabling hosted billing, verify a stable destination can accept signed Stripe requests without an interactive Vercel login. Keep the rest of the preview protected. Register the approved webhook URL in Stripe test mode and listen for `customer.subscription.created`, `customer.subscription.updated`, and `customer.subscription.deleted`. Put that endpoint's `whsec_` value in the Preview environment and redeploy. Keep the local Stripe CLI signing secret on the development machine.
 6. Enable the Stripe customer portal in test mode if validating **Manage subscription**. Use Stripe's test payment methods only. Stripe test and live keys and webhook signing secrets are separate; moving to live mode requires a separate review and is not supported by this code today. See [Stripe API keys](https://docs.stripe.com/keys).
 
 ## Authentication and recovery

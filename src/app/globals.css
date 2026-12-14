@@ -5032,7 +5032,17 @@ a {
   .quota-heading { color: var(--foreground); font-size: 11px; }
   .sidebar-quota p { color: var(--muted); font-size: 11px; }
   .quota-count { color: var(--green); font-size: 11px; }
-  .profile-row { gap: 9px; }
+  .sidebar { overflow-y: auto; }
+  .quota-count { white-space: nowrap; }
+  .profile-row {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 4px 9px;
+  }
+  .profile-identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .signout-form { grid-column: 2; margin-left: -8px; }
+  .profile-row .signout-button { color: var(--primary); font-size: var(--text-secondary); }
+  .profile-row .signout-button:hover { text-decoration: underline; }
   .profile-row strong { color: var(--foreground); font-size: 11px; }
   .profile-row small { color: var(--muted); font-size: 10px; }
   .avatar { color: var(--green-dark); background: var(--mint); }
@@ -5725,7 +5735,8 @@ a {
   .history-toolbar span, .history-status-filter, .history-pagination > span,
   .history-empty-state { color: var(--muted); font-size: var(--text-secondary); }
   .history-toolbar .sample-chip { color: var(--primary); background: var(--mint); border-color: var(--border); }
-  .mobile-topbar .button, .billing-status { font-size: var(--text-secondary); }
+  .mobile-topbar .button, .billing-status,
+  .report-version-metrics span, .report-version-metrics small { font-size: var(--text-secondary); }
   .mobile-nav a { text-align: center; line-height: 1.25; }
   .dark .report-version-change, .dark .report-version-link {
     background: var(--surface);

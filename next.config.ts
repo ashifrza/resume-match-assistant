@@ -1,6 +1,16 @@
 import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV === "development";
+// Vercel assigns the deployment hostname before the Preview build starts.
+// An explicitly configured HTTPS preview alias takes precedence.
+const appUrl = process.env.NEXT_PUBLIC_APP_URL ||
+  (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : undefined);
+if (process.env.VERCEL_ENV === "preview" && !appUrl?.startsWith("https://")) {
+  throw new Error("Preview builds need an HTTPS NEXT_PUBLIC_APP_URL or VERCEL_URL.");
+}
+
 // Static pages use Next's inline hydration data and the next-themes startup script.
 const csp = [
   "default-src 'self'",
@@ -18,6 +28,9 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  ...(process.env.VERCEL_ENV === "preview" && appUrl && {
+    env: { NEXT_PUBLIC_APP_URL: appUrl },
+  }),
   devIndicators: false,
   poweredByHeader: false,
   // URLs can contain email callback codes, report IDs and private searches.
@@ -30,7 +43,7 @@ const nextConfig: NextConfig = {
       { key: "Referrer-Policy", value: "strict-origin" },
       { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
     ];
-    if (!dev && process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://")) {
+    if (!dev && appUrl?.startsWith("https://")) {
       headers.push({ key: "Strict-Transport-Security", value: "max-age=31536000" });
     }
     return [

@@ -1,12 +1,12 @@
 # Matchwise security and production readiness
 
-14 December 2026 · Source revision `7b9cbcc` · Review only
+Initial review on 14 December 2026 at `7b9cbcc` · Local follow-up on 15 December 2026
 
 **Hold public launch and real resume processing.** Keep development on synthetic data. Resolve exposed credentials before a shared preview. Keep real payments disabled.
 
-This review covers the repository, local configuration, an existing local production build, the configured Supabase project's public Auth settings and dependency advisories. It does not certify a hosted deployment. No credentials, user records, provider settings or application logic were changed.
+The initial review covered the repository, local configuration, a local production build, Supabase public Auth settings and dependency advisories. The table records the initial findings. The dated follow-ups below track subsequent fixes and tests. Hosted deployment checks remain open.
 
-## Release decisions
+## Initial release decisions
 
 | Priority | Evidence | What closes the item |
 | --- | --- | --- |
@@ -25,6 +25,23 @@ This review covers the repository, local configuration, an existing local produc
 - [Account checks](src/lib/auth/require-user.ts) use verified claims. [Account deletion](src/app/settings/actions.ts) checks the account, confirmation and subscription state. Consider recent reauthentication before permanent deletion.
 - [Quota functions](supabase/migrations/20261204000000_add_plan_aware_analysis_quota.sql) use the signed-in account and an atomic monthly counter. The source defines 5 Free or 50 qualifying Pro requests per UTC month. The [version trigger](supabase/migrations/20261208000000_add_report_version_tracking.sql) checks common ownership.
 - In a signed-out local production run, `/`, `/login` and `/setup` returned 200. The dashboard response streamed a login redirect with HTTP 200 and private, no-store caching. History export returned 401. The successful export code sets private, no-store and nosniff. No signed-in customer records were accessed for this review.
+
+### Step 9 · Local production testing · 15 December 2026
+
+Typecheck, lint, production build, all 20 unit tests and both dependency audits passed. The key checker found no current private values in the browser assets. Provider-side retirement of older credentials needs separate evidence.
+
+The six [browser suites](tests/e2e/run.mjs) passed using disposable Supabase accounts. Coverage included account recovery, private data isolation, uploads, OCR consent, quota enforcement, saved report comparison, A4 output, Stripe sandbox renewal and cancellation. The tests also checked local security headers, invalid webhook signatures and monitoring. Signed-out navigation no longer records a quota failure. After the final sidebar CSS change, the signed-in journey and layout checks passed again.
+
+The [layout checks](tests/e2e/layouts.mjs) covered 48 signed-in page variants across four widths and two themes. Automated accessibility scans found no violations in the rules checked on 20 public and 24 signed-in variants. The History table intentionally scrolls horizontally on narrow screens.
+
+| Chrome Lighthouse profile | Performance (three runs) | Median performance | Median accessibility | Median LCP |
+| --- | --- | --- | --- | --- |
+| Home, mobile | 99, 100, 98 | 99 | 100 | 1.24 s |
+| Home, desktop | 100, 100, 100 | 100 | 100 | 0.30 s |
+| Sign in, mobile | 99, 99, 100 | 99 | 100 | 1.07 s |
+| Sign in, desktop | 100, 100, 100 | 100 | 100 | 0.30 s |
+
+An earlier mobile home run scored 69 with a Lighthouse CPU benchmark index of 737. The final mobile home runs reported indices of 2478 to 2613. Repeat on a hosted preview and a physical phone before drawing conclusions about performance. These tests used simulated Gemini responses, generated recovery links and local webhook fixtures. Live AI quality, actual mail delivery, hosted card entry and the public webhook remain unverified.
 
 ### Application error monitoring · 14 December 2026
 
@@ -79,7 +96,7 @@ The registry audit and `pnpm why` traced the findings to [development tooling](p
 ## Hosting checks still required
 
 1. Follow the [preview checklist](DEPLOYMENT.md) with separate environments, synthetic records and test keys. Verify HTTPS, access restrictions and rollback to a known build. Keep privileged secrets server-side.
-2. Check actual edge responses. The local HTML responses lacked CSP, an explicit framing policy, Referrer-Policy, Permissions-Policy and X-Content-Type-Options. Stage CSP in report-only mode, verify theme startup and application flows, then enforce it. Check HSTS on the HTTPS host and ensure private content is never shared through the CDN.
+2. Check actual edge responses against the [local header configuration](next.config.ts). Verify that the host preserves CSP, the framing policy, Referrer-Policy, Permissions-Policy and X-Content-Type-Options. Check HSTS on the HTTPS host, exercise theme startup and application flows, and confirm the CDN never shares private content.
 3. Confirm burst and cost controls for auth, parsing, OCR and analysis. Existing 4 MiB, 10-page PDF and 12,000-character input limits and monthly AI quotas serve different purposes. Verify parser memory and time budgets and large history export behavior under expected load.
 4. Test alerts for auth delivery failures, Gemini errors, spend, webhook failures and failed database writes. Redact credentials, callback query strings and resume content. Restore a backup in an isolated environment and document recovery time.
 

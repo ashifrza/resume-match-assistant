@@ -1,0 +1,19 @@
+# Only the app and its build inputs belong in CLI uploads.
+/*
+!/src
+!/src/**
+!/public
+!/public/**
+!/next.config.ts
+!/package.json
+!/pnpm-lock.yaml
+!/pnpm-workspace.yaml
+!/tsconfig.json
+!/vercel.json
+
+# Exclude local configuration even if added inside an allowed directory.
+**/.env*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.log

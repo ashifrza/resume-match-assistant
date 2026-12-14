@@ -27,6 +27,10 @@ export async function checkLayouts(page, origin, reportId) {
           const results = await page.evaluate(async runAxe => {
             const issues = [];
             if (document.documentElement.scrollWidth > innerWidth) issues.push("page overflow");
+            const sidebar = document.querySelector(".sidebar");
+            if (sidebar?.clientWidth && sidebar.scrollWidth > sidebar.clientWidth) {
+              issues.push("sidebar overflow");
+            }
             if (runAxe) {
               const { violations } = await window.axe.run(document, {
                 runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
