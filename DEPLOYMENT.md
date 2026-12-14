@@ -48,6 +48,18 @@ This is a preview deployment checklist for the current learning project. It does
 4. Filter callback URLs, query strings, cookies and authorization headers in hosting logs, analytics and error reporting. Matchwise disables Next.js development request logging locally.
 5. Review the project's password change and session timeout settings with the owner. Verify recovery and reauthentication in staging before enabling additional requirements.
 
+## Hosted browser test
+
+Verify the deployment ID and exact Preview URL in the linked Matchwise project first. Use the same test Supabase project locally and on the Preview. Run the test from the repository root with the generated Preview URL as the only argument.
+
+```powershell
+node tests/e2e/hosted.mjs $PreviewUrl
+```
+
+Sign in to Vercel manually in the temporary Edge window. Leave Matchwise signed out. The runner waits up to ten minutes for the landing page, then checks response headers, access to private data, sign-in, dashboard usage, workspace pages at two widths and sign-out. It creates a temporary Supabase account and removes it on exit. Let cleanup finish.
+
+Append `--one-analysis` to test synthetic file uploads, one live Gemini analysis, report storage, JSON export, A4 printing and History. This consumes provider quota and can incur a charge. The test leaves deployment protection enabled and does not create Stripe objects or send recovery emails.
+
 ## Manual acceptance checks
 
 Run these in the user's own signed-in browser after Preview is configured. Do not share account passwords or secret values.

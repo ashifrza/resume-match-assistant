@@ -4,7 +4,7 @@ Initial review on 14 December 2026 at `7b9cbcc` · Local follow-up on 15 Decembe
 
 **Hold public launch and real resume processing.** Keep development on synthetic data. Resolve exposed credentials before a shared preview. Keep real payments disabled.
 
-The initial review covered the repository, local configuration, a local production build, Supabase public Auth settings and dependency advisories. The table records the initial findings. The dated follow-ups below track subsequent fixes and tests. Hosted deployment checks remain open.
+The initial review covered the repository, local configuration, a local production build, Supabase public Auth settings and dependency advisories. The table records the initial findings. The dated follow-ups below track subsequent fixes and tests, including a protected Vercel Preview.
 
 ## Initial release decisions
 
@@ -25,6 +25,16 @@ The initial review covered the repository, local configuration, a local producti
 - [Account checks](src/lib/auth/require-user.ts) use verified claims. [Account deletion](src/app/settings/actions.ts) checks the account, confirmation and subscription state. Consider recent reauthentication before permanent deletion.
 - [Quota functions](supabase/migrations/20261204000000_add_plan_aware_analysis_quota.sql) use the signed-in account and an atomic monthly counter. The source defines 5 Free or 50 qualifying Pro requests per UTC month. The [version trigger](supabase/migrations/20261208000000_add_report_version_tracking.sql) checks common ownership.
 - In a signed-out local production run, `/`, `/login` and `/setup` returned 200. The dashboard response streamed a login redirect with HTTP 200 and private, no-store caching. History export returned 401. The successful export code sets private, no-store and nosniff. No signed-in customer records were accessed for this review.
+
+### Step 10 · Protected Vercel Preview · 15 December 2026
+
+The [hosted browser test](tests/e2e/hosted.mjs) passed on Preview `p33jh92fg` after manual Vercel authentication. Ordinary unauthenticated requests to 11 pages and five API routes redirected to Vercel authentication with HSTS. Inside that boundary, a signed-out Matchwise visitor was redirected from the dashboard to login and received HTTP 401 on private export. The login page returned HSTS, denied framing and set a CSP with `frame-ancestors 'none'`.
+
+The temporary account signed in with zero of five requests used. History, Billing, Settings and Analyze returned private or no-store responses without horizontal page overflow at 360 and 1340 pixels. Text PDF, DOCX and TXT uploads succeeded. Unsupported CSV, empty TXT and oversized TXT were rejected without consuming quota.
+
+One synthetic Gemini analysis used one temporary quota slot. The saved report survived reload, appeared in History and matched the private JSON export. The print check produced a two-page A4 PDF with navigation hidden. After sign-out, private export returned HTTP 401 again. Both temporary test accounts were removed, including the account from the initial interrupted browser test.
+
+Hosted checkout, Stripe event delivery, real email delivery, scanned PDF recognition and full production traffic remain untested. The Preview webhook route redirects anonymous requests to Vercel authentication. Keep hosted checkout disabled until a dedicated test webhook destination and matching signing secret are verified.
 
 ### Step 9 · Local production testing · 15 December 2026
 
