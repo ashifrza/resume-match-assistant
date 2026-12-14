@@ -8,15 +8,16 @@ export const runtime = "nodejs";
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const MAX_RESUME_CHARACTERS = 12_000;
 const MAX_PDF_PAGES = 10;
+const privateHeaders = { "Cache-Control": "private, no-store" };
 
 function jsonError(message: string, status: number) {
-  return Response.json({ error: message }, { status });
+  return Response.json({ error: message }, { status, headers: privateHeaders });
 }
 
 function limitResponse(limit: NonNullable<Awaited<ReturnType<typeof limitAccount>>>) {
   return Response.json({ error: limit.message }, {
     status: limit.status,
-    headers: { "Retry-After": String(limit.retryAfter), "Cache-Control": "private, no-store" },
+    headers: { ...privateHeaders, "Retry-After": String(limit.retryAfter) },
   });
 }
 
@@ -161,8 +162,11 @@ export async function POST(request: Request) {
   }
 
   let file: FormDataEntryValue | null;
+  let allowOcr = false;
   try {
-    file = (await request.formData()).get("file");
+    const form = await request.formData();
+    file = form.get("file");
+    allowOcr = form.get("allowOcr") === "true";
   } catch {
     return jsonError(
       "The upload could not be read. Try selecting the file again.",
@@ -197,6 +201,11 @@ export async function POST(request: Request) {
     let usedOcr = false;
 
     if (filename.endsWith(".pdf") && extractedText.length < 40) {
+      // No file is retained between requests. Only a confirmed resubmission
+      // may use the Gemini rate window, reserve quota or send the PDF.
+      if (!allowOcr) {
+        return Response.json({ needsOcr: true }, { headers: privateHeaders });
+      }
       const apiKey = process.env.GEMINI_API_KEY?.trim();
       if (!apiKey) throw new Error("GEMINI_API_KEY_MISSING");
 
@@ -209,11 +218,7 @@ export async function POST(request: Request) {
       const quota = Array.isArray(quotaData) ? quotaData[0] : null;
       if (quotaError || !quota || typeof quota.allowed !== "boolean") {
         if (process.env.NODE_ENV !== "production") {
-          console.error(
-            "Could not reserve monthly OCR usage:",
-            quotaError?.message,
-            quotaError?.code,
-          );
+          console.error("Could not reserve monthly OCR usage", quotaError?.code);
         }
         throw new Error("OCR_QUOTA_CHECK_FAILED");
       }
@@ -233,8 +238,9 @@ export async function POST(request: Request) {
         throw new Error(`OCR_QUOTA_EXHAUSTED:${quotaLimit}:${resetDate}`);
       }
 
+      // The PDF parser can transfer its input buffer to a worker.
       extractedText = cleanExtractedText(
-        await extractScannedPdfWithGemini(bytes),
+        await extractScannedPdfWithGemini(new Uint8Array(await file.arrayBuffer())),
       );
       usedOcr = true;
     }
@@ -252,15 +258,8 @@ export async function POST(request: Request) {
       );
     }
 
-    return Response.json({ text: extractedText, usedOcr });
+    return Response.json({ text: extractedText, usedOcr }, { headers: privateHeaders });
   } catch (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error(
-        "Resume file extraction failed:",
-        error instanceof Error ? error.message : "unknown error",
-      );
-    }
-
     if (error instanceof Error && error.message === "PDF_TOO_MANY_PAGES") {
       return jsonError(
         `This PDF has more than ${MAX_PDF_PAGES} pages. Choose a shorter resume file.`,

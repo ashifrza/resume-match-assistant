@@ -133,7 +133,7 @@ export async function analyzeResumeAction(
     const quota = Array.isArray(quotaData) ? quotaData[0] : null;
     if (quotaError || !quota || typeof quota.allowed !== "boolean") {
       if (process.env.NODE_ENV !== "production") {
-        console.error("Could not reserve monthly analysis usage:", quotaError?.message, quotaError?.code);
+        console.error("Could not reserve monthly analysis usage", quotaError?.code);
       }
       return {
         status: "error",
@@ -184,7 +184,7 @@ export async function analyzeResumeAction(
 
     if (saveError || !savedReport) {
       if (process.env.NODE_ENV !== "production") {
-        console.error("AI analysis completed but could not be saved:", saveError?.message, saveError?.code);
+        console.error("AI analysis completed but could not be saved", saveError?.code);
       }
       return {
         status: "error",
@@ -199,7 +199,7 @@ export async function analyzeResumeAction(
     reportPath = `/reports/${savedReport.id}`;
   } catch (error) {
     if (process.env.NODE_ENV !== "production") {
-      console.error("Resume analysis action failed:", error instanceof Error ? error.message : "unknown error");
+      console.error("Resume analysis action failed", getPublicErrorMessage(error));
     }
     return {
       status: "error",
