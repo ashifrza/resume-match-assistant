@@ -85,7 +85,7 @@ async function print(page) {
   }
 }
 
-export async function testReports({ page, origin, client, user, check, filesOnly, journey }) {
+export async function testReports({ page, origin, client, user, check, filesOnly, journey, singleReport }) {
   const usage = async () => {
     const { data, error } = await client.rpc("get_analysis_usage");
     if (error) throw error;
@@ -145,6 +145,12 @@ export async function testReports({ page, origin, client, user, check, filesOnly
   });
   if (original) {
     await check("A4 PDF text, print action and hidden navigation", () => print(page));
+    if (singleReport) {
+      await page.goto(origin + "/history");
+      await page.locator('a[href="/reports/' + original + '"]').first().waitFor();
+      console.log("PASS Hosted report visible in History");
+      return;
+    }
     await check("Run again, compare scores and link to original", async () => {
       await page.locator('a[href="/analyze?from=' + original + '"]').click();
       await page.locator(".saved-analysis-notice").waitFor();
