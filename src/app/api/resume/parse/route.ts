@@ -1,3 +1,4 @@
+import { recordFailure } from "@/lib/monitoring";
 import mammoth from "mammoth";
 import { extractText, getDocumentProxy } from "unpdf";
 import { createClient } from "@/lib/supabase/server";
@@ -193,6 +194,7 @@ export async function POST(request: Request) {
     return jsonError("Choose a PDF, DOCX, or TXT resume file.", 415);
   }
 
+  let readingScan = false;
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     let extractedText = cleanExtractedText(
@@ -217,9 +219,7 @@ export async function POST(request: Request) {
       );
       const quota = Array.isArray(quotaData) ? quotaData[0] : null;
       if (quotaError || !quota || typeof quota.allowed !== "boolean") {
-        if (process.env.NODE_ENV !== "production") {
-          console.error("Could not reserve monthly OCR usage", quotaError?.code);
-        }
+        recordFailure("quota.ocr");
         throw new Error("OCR_QUOTA_CHECK_FAILED");
       }
       if (!quota.allowed) {
@@ -239,6 +239,7 @@ export async function POST(request: Request) {
       }
 
       // The PDF parser can transfer its input buffer to a worker.
+      readingScan = true;
       extractedText = cleanExtractedText(
         await extractScannedPdfWithGemini(new Uint8Array(await file.arrayBuffer())),
       );
@@ -276,6 +277,7 @@ export async function POST(request: Request) {
       return jsonError("Choose a PDF, DOCX, or TXT resume file.", 415);
     }
     if (error instanceof Error && error.message === "GEMINI_API_KEY_MISSING") {
+      recordFailure("gemini.config");
       return jsonError(
         "Scanned PDF text needs Gemini. Add GEMINI_API_KEY to .env.local and restart the server.",
         503,
@@ -302,8 +304,7 @@ export async function POST(request: Request) {
       error.message.startsWith("GEMINI_OCR_HTTP_")
     ) {
       const status = Number(error.message.split("_").at(-1));
-      if (process.env.NODE_ENV !== "production")
-        console.error("Gemini scanned-PDF extraction failed:", status);
+      recordFailure(status === 401 || status === 403 ? "gemini.config" : "gemini.ocr", status);
       if (status === 401 || status === 403)
         return jsonError(
           "Gemini did not accept the API key. Check GEMINI_API_KEY in .env.local.",
@@ -330,6 +331,7 @@ export async function POST(request: Request) {
       );
     }
 
+    if (readingScan) recordFailure("gemini.ocr");
     return jsonError(
       "We could not read this file. Check the PDF, DOCX, or TXT file and try again.",
       422,

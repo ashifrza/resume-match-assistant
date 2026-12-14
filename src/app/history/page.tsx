@@ -1,3 +1,4 @@
+import { recordFailure } from "@/lib/monitoring";
 import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/icon";
 import { requireUser } from "@/lib/auth/require-user";
@@ -73,9 +74,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Hist
     "not-found": { text: "That saved comparison was not found in your account.", isError: true },
   };
 
-  if (error && process.env.NODE_ENV !== "production") {
-    console.error("Could not load saved analyses:", error.message, error.code);
-  }
+  if (error) recordFailure("reports.history");
 
   return (
     <AppShell active="history" userEmail={user.email} usage={usage}>

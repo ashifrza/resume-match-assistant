@@ -58,7 +58,9 @@ The `/billing` page shows the active five-request Free allowance. Run `supabase/
 
 ## Step 9: Try Stripe subscriptions safely
 
-The app now has Stripe-hosted **test-mode** Checkout and a signed webhook endpoint. It refuses live Stripe secret keys. A test checkout does not charge real money. At this step, the app still uses the Free plan's five-request quota. Stripe's webhook updates subscription status; returning to the app after Checkout does not itself prove payment succeeded.
+Matchwise uses Stripe **test mode** only. Checkout links a Stripe customer to the authenticated account before redirecting. An unfinished checkout leaves a Free row without a subscription ID. Opening Checkout again reuses the open session. Returning from Checkout alone never grants Pro.
+
+The signed webhook retrieves current subscription details from Stripe. It requires the linked customer, the same account ID in subscription metadata, a single unit of the configured recurring test price and a period end. A different subscription can take over only after the previous one ends. The existing quota functions check status and expiry. A scheduled cancellation keeps access through the eligible paid period.
 
 1. In the [Stripe Dashboard](https://dashboard.stripe.com), turn on **test mode**. Create a product such as `Matchwise Pro (Test)` with a recurring price. You choose the test amount; copy its `price_...` ID.
 2. In `.env.local`, add the test secret key from Stripe (starts with `sk_test_`) and the Price ID:
@@ -173,6 +175,10 @@ The default run checks signed-out redirects, upload and export access, billing e
 For signed-in tests, use a test Supabase project with all migrations applied and a server-only Supabase secret. Each run creates temporary accounts with synthetic data. Let it finish so the runner can remove its fixtures.
 
 - `pnpm test:e2e --ocr` tests consent and cancellation on synthetic scanned PDFs. A local Gemini stub checks the submitted bytes and simulates a provider failure. The real quota counter uses two slots on the disposable test account only.
+- `pnpm test:e2e --billing` checks Stripe sandbox Checkout, subscription updates, concurrent deliveries, customer portal, cancellation and a Test Clock renewal without calling Gemini. It uses two disposable Supabase accounts and consumes one temporary quota slot. Enable the sandbox billing portal first.
+- `pnpm test:e2e --journey` tests the signed-in workflow without sending data to Gemini or creating Stripe objects. It uses synthetic AI responses with the real account, quota, upload and report code on a disposable Supabase account. It exercises two report versions, PDF and JSON export, search, filtering, pagination, deletion and the Free limit. The layout check covers six workspace pages at 360, 820, 1440 and 1920 pixels in light and dark mode.
+
+  For optional accessibility checks, set `E2E_AXE_PATH` to a trusted local copy of `axe.min.js` from axe-core. The test runs WCAG checks at 360 and 1440 pixels. Set `E2E_SCREENSHOTS` to a directory outside the repository to save mobile, tablet and desktop previews. Screenshots can contain the disposable account address.
 - `pnpm test:e2e --files` checks login, TXT, DOCX and text PDF uploads, invalid files, and A4 print output from a sample report. It skips paid AI analysis and Stripe session creation.
 - `pnpm test:e2e --auth` checks signup validation, confirmation, password recovery, used links, sign-in and sign-out. It generates links for a temporary account using Supabase Admin and sends no emails. Run `node --test tests/*.test.mjs` for offline redirect, PKCE, session and rate-limit checks.
 - `pnpm test:e2e --isolation` uses two temporary Free accounts. It checks report visibility, direct URLs, private export, quota separation and deletion through Settings. It consumes one test quota slot without calling Gemini or creating Stripe objects.

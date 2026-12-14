@@ -1,3 +1,4 @@
+import { recordFailure } from "@/lib/monitoring";
 import { NextResponse, type NextRequest } from "next/server";
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -30,6 +31,7 @@ export async function GET(request: NextRequest) {
   const recovery = otpType === "recovery" || next === "/reset-password";
   function failed(reason?: string) {
     const missingVerifier = reason === "pkce_code_verifier_not_found";
+    if (missingVerifier) recordFailure("auth.verifier_missing");
     if (recovery) return finish(missingVerifier ? "/forgot-password?error=browser" : "/forgot-password?error=expired");
     return finish(missingVerifier ? "/login?error=browser" : "/login?error=callback");
   }
@@ -42,6 +44,9 @@ export async function GET(request: NextRequest) {
   const { data, error } = code
     ? await supabase.auth.exchangeCodeForSession(code)
     : await supabase.auth.verifyOtp({ token_hash: tokenHash!, type: otpType as EmailOtpType });
+  if (error && error.code !== "pkce_code_verifier_not_found" && (!error.status || error.status >= 500)) {
+    recordFailure("auth.callback", error.status);
+  }
   if (error || !data.session) return failed(error?.code);
   const recovered = code ? "redirectType" in data && data.redirectType === "recovery" : otpType === "recovery";
   return finish(recovered ? "/reset-password" : next);

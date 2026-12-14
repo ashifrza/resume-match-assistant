@@ -1,5 +1,15 @@
 import "server-only";
 import Stripe from "stripe";
+import { createClient } from "@supabase/supabase-js";
+import { getSupabaseConfig } from "@/lib/supabase/env";
+
+export function getBillingAdmin() {
+  const key = (process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
+  if (!key) throw new Error("Missing Supabase server key");
+  return createClient(getSupabaseConfig().url, key, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+}
 
 export function getStripeClient() {
   const secretKey = process.env.STRIPE_SECRET_KEY?.trim();

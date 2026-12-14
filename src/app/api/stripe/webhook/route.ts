@@ -1,8 +1,8 @@
+import { recordFailure } from "@/lib/monitoring";
 import "server-only";
-import Stripe from "stripe";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { getStripeClient } from "@/lib/billing/stripe";
-import { getSupabaseConfig } from "@/lib/supabase/env";
+import type Stripe from "stripe";
+import { getBillingAdmin, getStripeClient } from "@/lib/billing/stripe";
+import { subscriptionUpdate } from "@/lib/billing/subscription";
 
 export const runtime = "nodejs";
 
@@ -11,90 +11,73 @@ const handledEvents = new Set([
   "customer.subscription.updated",
   "customer.subscription.deleted",
 ]);
-const allowedStatuses = new Set([
-  "incomplete",
-  "incomplete_expired",
-  "trialing",
-  "active",
-  "past_due",
-  "canceled",
-  "unpaid",
-  "paused",
-]);
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
-  const supabaseSecretKey = (process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
-  if (!signature || !webhookSecret || !supabaseSecretKey) {
-    return Response.json({ error: "Webhook configuration is incomplete." }, { status: 400 });
+  const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+  const priceId = process.env.STRIPE_PRICE_ID?.trim();
+  if (!secret || !priceId?.startsWith("price_") || !process.env.STRIPE_SECRET_KEY?.trim().startsWith("sk_test_")) {
+    recordFailure("stripe.config", 500);
+    return Response.json({ error: "Webhook configuration is incomplete." }, { status: 500 });
   }
 
+  const stripe = getStripeClient();
   let event: Stripe.Event;
   try {
-    const body = await request.text();
-    event = getStripeClient().webhooks.constructEvent(body, signature, webhookSecret);
-  } catch (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error("Stripe webhook signature check failed:", error instanceof Error ? error.message : "unknown error");
-    }
+    event = stripe.webhooks.constructEvent(await request.text(), signature ?? "", secret);
+  } catch {
+    recordFailure("stripe.signature", 400);
     return Response.json({ error: "Webhook signature is invalid." }, { status: 400 });
   }
 
-  if (!handledEvents.has(event.type)) {
-    return Response.json({ received: true });
+  if (!handledEvents.has(event.type) || event.livemode !== false || event.account) {
+    return Response.json({ received: true, ignored: true });
   }
 
   try {
-    const eventSubscription = event.data.object as Stripe.Subscription;
-    const stripe = getStripeClient();
-    // Read current provider state so an older, delayed event cannot overwrite a newer status.
-    const subscription = await stripe.subscriptions.retrieve(eventSubscription.id);
-    const userId = subscription.metadata.app_user_id;
-    if (!userId || !uuidPattern.test(userId)) {
-      return Response.json({ received: true, ignored: true });
-    }
-    if (!allowedStatuses.has(subscription.status)) {
-      return Response.json({ error: "Subscription status is not supported." }, { status: 400 });
-    }
+    const snapshot = event.data.object as Stripe.Subscription;
+    const customerId = typeof snapshot.customer === "string" ? snapshot.customer : snapshot.customer.id;
+    const admin = getBillingAdmin();
+    // Read the version before Stripe. If another delivery wins the write, re-read
+    // both sources so a slower request cannot restore an outdated entitlement.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { data: current, error } = await admin.from("account_subscriptions")
+        .select("user_id, provider_customer_id, provider_subscription_id, provider_price_id, plan_key, status, current_period_ends_at, cancel_at_period_end, updated_at")
+        .eq("provider_customer_id", customerId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!current) return Response.json({ received: true, ignored: true });
 
-    const { url } = getSupabaseConfig();
-    const admin = createSupabaseClient(url, supabaseSecretKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-    const customerId = typeof subscription.customer === "string"
-      ? subscription.customer
-      : subscription.customer.id;
-    const firstItem = subscription.items.data[0];
+      const subscription = await stripe.subscriptions.retrieve(snapshot.id);
+      const next = subscriptionUpdate(current, subscription, priceId);
+      if (!next) return Response.json({ received: true, ignored: true });
+      const unchanged =
+        current.provider_subscription_id === next.provider_subscription_id &&
+        current.provider_price_id === next.provider_price_id &&
+        current.plan_key === next.plan_key && current.status === next.status &&
+        current.cancel_at_period_end === next.cancel_at_period_end &&
+        (current.current_period_ends_at === next.current_period_ends_at ||
+          (next.current_period_ends_at && Date.parse(current.current_period_ends_at) === Date.parse(next.current_period_ends_at)));
+      if (unchanged) return Response.json({ received: true });
 
-    const { error } = await admin.from("account_subscriptions").upsert({
-      user_id: userId,
-      provider: "stripe",
-      provider_customer_id: customerId,
-      provider_subscription_id: subscription.id,
-      provider_price_id: firstItem?.price.id ?? null,
-      plan_key: "pro",
-      status: subscription.status,
-      current_period_ends_at: firstItem?.current_period_end
-        ? new Date(firstItem.current_period_end * 1000).toISOString()
-        : null,
-      cancel_at_period_end: subscription.cancel_at_period_end,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "user_id" });
-
-    if (error) {
-      if (process.env.NODE_ENV !== "production") {
-        console.error("Could not save Stripe subscription state:", error.message, error.code);
+      const updatedAt = new Date(Math.max(Date.now(), Date.parse(current.updated_at) + 1));
+      const result = await admin.from("account_subscriptions")
+        .update({ ...next, updated_at: updatedAt.toISOString() })
+        .eq("user_id", current.user_id)
+        .eq("provider_customer_id", customerId)
+        .eq("updated_at", current.updated_at)
+        .select("user_id")
+        .maybeSingle();
+      if (result.error) {
+        recordFailure("stripe.sync", 500);
+        return Response.json({ error: "Subscription event could not be processed." }, { status: 500 });
       }
-      return Response.json({ error: "Subscription state could not be saved." }, { status: 500 });
+      if (result.data) return Response.json({ received: true });
     }
-
-    return Response.json({ received: true });
-  } catch (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error("Stripe subscription webhook failed:", error instanceof Error ? error.message : "unknown error");
-    }
+    recordFailure("stripe.sync", 503);
+    return Response.json({ error: "Subscription update in progress." }, { status: 503 });
+  } catch {
+    recordFailure("stripe.webhook", 500);
     return Response.json({ error: "Subscription event could not be processed." }, { status: 500 });
   }
 }

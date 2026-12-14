@@ -28,9 +28,6 @@ export async function getAnalysisUsage(): Promise<AnalysisUsage> {
     typeof row.analyses_used !== "number" ||
     typeof row.quota_limit !== "number"
   ) {
-    if (error && process.env.NODE_ENV !== "production") {
-      console.error("Could not load monthly analysis usage:", error.message, error.code);
-    }
     return unavailableUsage;
   }
 

@@ -1,3 +1,4 @@
+import { recordFailure } from "@/lib/monitoring";
 import { NextResponse } from "next/server";
 import { getAppUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +15,7 @@ export async function POST(request: Request) {
   }
 
   if (!process.env.STRIPE_SECRET_KEY?.trim().startsWith("sk_test_")) {
+    recordFailure("stripe.config");
     return billingRedirect("setup-needed");
   }
 
@@ -26,29 +28,37 @@ export async function POST(request: Request) {
 
   const { data: subscription, error } = await supabase
     .from("account_subscriptions")
-    .select("provider_customer_id, provider_subscription_id, plan_key")
+    .select("provider_customer_id, provider_subscription_id")
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (error || subscription?.plan_key !== "pro" || !subscription.provider_customer_id || !subscription.provider_subscription_id) {
+  if (error || !subscription?.provider_customer_id || !subscription.provider_subscription_id) {
+    if (error) recordFailure("billing.read");
     return billingRedirect("subscription-not-found");
   }
 
   try {
-    const session = await getStripeClient().billingPortal.sessions.create({
+    const stripe = getStripeClient();
+    const current = await stripe.subscriptions.retrieve(subscription.provider_subscription_id);
+    const customer = typeof current.customer === "string" ? current.customer : current.customer.id;
+    if (current.livemode !== false || current.metadata.app_user_id !== userId ||
+        customer !== subscription.provider_customer_id) {
+      recordFailure("stripe.portal");
+      return billingRedirect("subscription-not-found");
+    }
+    const session = await stripe.billingPortal.sessions.create({
       customer: subscription.provider_customer_id,
       return_url: `${getAppUrl()}/billing?portal=returned`,
     });
 
     if (!session.url || !session.url.startsWith("https://billing.stripe.com/")) {
+      recordFailure("stripe.portal");
       return billingRedirect("unavailable");
     }
 
     return NextResponse.redirect(session.url, 303);
-  } catch (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error("Stripe test billing portal could not be created:", error instanceof Error ? error.message : "unknown error");
-    }
+  } catch {
+    recordFailure("stripe.portal");
     return billingRedirect("unavailable");
   }
 }

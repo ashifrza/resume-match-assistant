@@ -1,5 +1,6 @@
 "use server";
 
+import { recordFailure } from "@/lib/monitoring";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { analyzeResumeWithGemini, type ResumeAnalysis } from "@/lib/ai/analyze-resume";
@@ -83,6 +84,7 @@ export async function analyzeResumeAction(
   }
 
   let reportPath: string | null = null;
+  let stage: "analysis.failed" | "gemini.analysis" | "reports.save" = "analysis.failed";
 
   try {
     const supabase = await createClient();
@@ -109,6 +111,7 @@ export async function analyzeResumeAction(
         ? await supabase.from("resume_analyses").select("id").eq("id", sourceAnalysisId).eq("user_id", userId).maybeSingle()
         : { data: null, error: null };
       if (sourceError || !sourceReport) {
+        if (sourceError) recordFailure("reports.source");
         return {
           status: "error",
           message: "The source report could not be verified. Open it from your History and try again.",
@@ -120,6 +123,7 @@ export async function analyzeResumeAction(
     }
 
     if (!process.env.GEMINI_API_KEY?.trim()) {
+      recordFailure("gemini.config");
       return {
         status: "error",
         message: getPublicErrorMessage(new Error("GEMINI_API_KEY_MISSING")),
@@ -132,9 +136,7 @@ export async function analyzeResumeAction(
     const { data: quotaData, error: quotaError } = await supabase.rpc("consume_analysis_quota");
     const quota = Array.isArray(quotaData) ? quotaData[0] : null;
     if (quotaError || !quota || typeof quota.allowed !== "boolean") {
-      if (process.env.NODE_ENV !== "production") {
-        console.error("Could not reserve monthly analysis usage", quotaError?.code);
-      }
+      recordFailure("quota.analysis");
       return {
         status: "error",
         message: "The monthly usage limit could not be checked. Run the usage-limit SQL migration in Supabase, then try again.",
@@ -163,7 +165,9 @@ export async function analyzeResumeAction(
       };
     }
 
+    stage = "gemini.analysis";
     const analysis = await analyzeResumeWithGemini({ roleTitle, companyName, resumeText, jobDescription });
+    stage = "reports.save";
     const { data: savedReport, error: saveError } = await supabase
       .from("resume_analyses")
       .insert({
@@ -183,9 +187,7 @@ export async function analyzeResumeAction(
       .single();
 
     if (saveError || !savedReport) {
-      if (process.env.NODE_ENV !== "production") {
-        console.error("AI analysis completed but could not be saved", saveError?.code);
-      }
+      recordFailure("reports.save");
       return {
         status: "error",
         message: "The AI report is ready, but Supabase could not save it. Check your database setup; this request may still count toward API usage.",
@@ -198,9 +200,9 @@ export async function analyzeResumeAction(
     revalidatePath("/history");
     reportPath = `/reports/${savedReport.id}`;
   } catch (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error("Resume analysis action failed", getPublicErrorMessage(error));
-    }
+    const reason = error instanceof Error ? error.message : "";
+    const status = reason === "GEMINI_RATE_LIMIT" ? 429 : Number(/^GEMINI_HTTP_(\d{3})$/.exec(reason)?.[1]);
+    recordFailure(reason === "GEMINI_API_KEY_REJECTED" ? "gemini.config" : stage, status);
     return {
       status: "error",
       message: getPublicErrorMessage(error),

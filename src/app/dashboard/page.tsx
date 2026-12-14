@@ -1,3 +1,4 @@
+import { recordFailure } from "@/lib/monitoring";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/icon";
@@ -35,9 +36,7 @@ export default async function DashboardPage() {
   const latestScore = latestReport?.match_score ?? 0;
   const usagePercent = usage.available ? Math.min(100, (usage.used / usage.limit) * 100) : 0;
 
-  if (analysesResult.error && process.env.NODE_ENV !== "production") {
-    console.error("Could not load dashboard comparisons:", analysesResult.error.message, analysesResult.error.code);
-  }
+  if (analysesResult.error) recordFailure("reports.dashboard");
 
   return (
     <AppShell active="dashboard" userEmail={user.email} usage={usage}>

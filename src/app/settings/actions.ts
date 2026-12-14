@@ -1,7 +1,9 @@
 "use server";
 
+import { recordFailure } from "@/lib/monitoring";
 import { createClient as createSupabaseAdminClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import { isEnded } from "@/lib/billing/subscription";
 import { redirect } from "next/navigation";
 import { getSupabaseConfig } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -25,13 +27,19 @@ export async function deleteAccountAction(formData: FormData) {
     .from("account_subscriptions")
     .select("provider_subscription_id, status")
     .maybeSingle();
-  if (subscriptionError) redirect("/settings?delete=billing-check");
-  if (subscription?.provider_subscription_id && subscription.status !== "canceled") {
+  if (subscriptionError) {
+    recordFailure("billing.read");
+    redirect("/settings?delete=billing-check");
+  }
+  if (subscription?.provider_subscription_id && !isEnded(subscription.status)) {
     redirect("/settings?delete=subscription");
   }
 
   const secretKey = (process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
-  if (!secretKey) redirect("/settings?delete=config");
+  if (!secretKey) {
+    recordFailure("account.config");
+    redirect("/settings?delete=config");
+  }
 
   const { url } = getSupabaseConfig();
   const admin = createSupabaseAdminClient(url, secretKey, {
@@ -39,13 +47,14 @@ export async function deleteAccountAction(formData: FormData) {
   });
 
   const { error: signOutError } = await supabase.auth.signOut({ scope: "global" });
-  if (signOutError) redirect("/settings?delete=signout");
+  if (signOutError) {
+    recordFailure("auth.signout", signOutError.status);
+    redirect("/settings?delete=signout");
+  }
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
   if (deleteError) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error("Could not delete Supabase account:", deleteError.message, deleteError.status);
-    }
+    recordFailure("account.delete");
     redirect("/login?error=delete-account");
   }
 

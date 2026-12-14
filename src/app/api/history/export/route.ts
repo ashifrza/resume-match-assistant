@@ -1,3 +1,4 @@
+import { recordFailure } from "@/lib/monitoring";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -24,9 +25,7 @@ export async function GET() {
       .range(offset, offset + pageSize - 1);
 
     if (error) {
-      if (process.env.NODE_ENV !== "production") {
-        console.error("Could not export saved reports:", error.message, error.code);
-      }
+      recordFailure("reports.export");
       return Response.json({ error: "Your saved reports could not be exported. Try again later." }, { status: 500 });
     }
 
