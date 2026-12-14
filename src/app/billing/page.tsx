@@ -1,8 +1,10 @@
+import { recordFailure } from "@/lib/monitoring";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/icon";
 import { requireUser } from "@/lib/auth/require-user";
 import { isStripeTestCheckoutConfigured } from "@/lib/billing/stripe";
+import { isEnded } from "@/lib/billing/subscription";
 import { createClient } from "@/lib/supabase/server";
 import {
   formatQuotaReset,
@@ -73,7 +75,7 @@ export default async function BillingPage({
   const canManageSubscription = Boolean(
     process.env.STRIPE_SECRET_KEY?.trim().startsWith("sk_test_") &&
     subscription?.provider_customer_id &&
-    subscription.provider_subscription_id,
+    subscription.provider_subscription_id && !isEnded(subscription.status),
   );
   const checkoutState =
     typeof params.checkout === "string" ? params.checkout : "";
@@ -106,17 +108,7 @@ export default async function BillingPage({
       "Stripe could not open the billing portal. Enable the customer portal in Stripe test mode, then try again.",
   };
 
-  if (
-    subscriptionResult.error &&
-    !migrationMissing &&
-    process.env.NODE_ENV !== "production"
-  ) {
-    console.error(
-      "Could not load subscription status:",
-      subscriptionResult.error.message,
-      subscriptionResult.error.code,
-    );
-  }
+  if (subscriptionResult.error) recordFailure("billing.read");
 
   return (
     <AppShell active="billing" userEmail={user.email} usage={usage}>
@@ -283,7 +275,7 @@ export default async function BillingPage({
               50 Gemini analyses each UTC month
             </li>
           </ul>
-          {checkoutConfigured && !hasActiveSubscription ? (
+          {checkoutConfigured && !hasActiveSubscription && !canManageSubscription ? (
             <form
               action="/api/billing/checkout"
               method="post"
@@ -294,7 +286,7 @@ export default async function BillingPage({
               </button>
               <span>Test mode only. No real charge.</span>
             </form>
-          ) : hasActiveSubscription ? (
+          ) : hasActiveSubscription || canManageSubscription ? (
             <div className="billing-checkout-form">
               {canManageSubscription ? (
                 <form action="/api/billing/portal" method="post">

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { checkLayouts } from "./layouts.mjs";
 import JSZip from "jszip";
 import { extractText, getDocumentProxy } from "unpdf";
 
@@ -84,7 +85,7 @@ async function print(page) {
   }
 }
 
-export async function testReports({ page, origin, client, user, check, filesOnly }) {
+export async function testReports({ page, origin, client, user, check, filesOnly, journey }) {
   const usage = async () => {
     const { data, error } = await client.rpc("get_analysis_usage");
     if (error) throw error;
@@ -131,7 +132,7 @@ export async function testReports({ page, origin, client, user, check, filesOnly
     return;
   }
   let original;
-  await check("Live Gemini analysis, report persistence and JSON export", async () => {
+  await check("Analysis, report persistence and JSON export", async () => {
     await fill(page);
     original = await submit(page);
     const [record] = await exported();
@@ -155,6 +156,10 @@ export async function testReports({ page, origin, client, user, check, filesOnly
       const reports = await exported();
       assert.equal(reports.length, 2);
       assert.equal(reports.find(r => r.id === second).source_analysis_id, original);
+      if (journey) {
+        assert.equal(reports.find(r => r.id === second).match_score, 86);
+        await check("Signed-in layouts", () => checkLayouts(page, origin, second));
+      }
       assert.equal(await usage(), 2);
     });
   }

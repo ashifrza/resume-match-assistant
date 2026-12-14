@@ -1,3 +1,4 @@
+import { recordFailure } from "@/lib/monitoring";
 import { AppShell } from "@/components/app-shell";
 import { AnalysisForm } from "@/components/analysis-form";
 import { requireUser } from "@/lib/auth/require-user";
@@ -36,9 +37,7 @@ export default async function AnalyzePage({ searchParams }: { searchParams: Anal
     jobDescription: sourceResult.data.job_description,
   } : null;
 
-  if (sourceResult?.error && process.env.NODE_ENV !== "production") {
-    console.error("Could not load saved comparison for re-run:", sourceResult.error.message, sourceResult.error.code);
-  }
+  if (sourceResult?.error) recordFailure("reports.source");
 
   return (
     <AppShell active="analyze" userEmail={user.email} usage={usage}>

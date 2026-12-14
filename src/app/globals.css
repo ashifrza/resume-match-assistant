@@ -360,6 +360,30 @@ a {
   transform: none;
 }
 
+/* Keep the hero and scroll-driven workflow measurable. Defer layout of the
+   later sections until they approach the viewport, retaining the measured
+   block size after the first visit. Heights here exclude section padding. */
+@media screen {
+  .landing-page :is(.report-detail-section, .honesty-section, .pricing-section, .faq-section, .privacy-section, .landing-footer) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--section-height);
+  }
+  .report-detail-section { --section-height: 500px; }
+  .honesty-section { --section-height: 90px; }
+  .pricing-section { --section-height: 410px; }
+  .faq-section { --section-height: 260px; }
+  .privacy-section { --section-height: 85px; }
+  .landing-footer { --section-height: 96px; }
+}
+@media screen and (max-width: 760px) {
+  .report-detail-section { --section-height: 900px; }
+  .honesty-section { --section-height: 210px; }
+  .pricing-section { --section-height: 890px; }
+  .faq-section { --section-height: 460px; }
+  .privacy-section { --section-height: 180px; }
+  .landing-footer { --section-height: 220px; }
+}
+
 .landing-page {
   overflow: hidden;
 }
@@ -1926,9 +1950,9 @@ a {
   padding: 5px 9px;
   border: 1px solid #e4e8de;
   border-radius: 20px;
-  color: #74805e !important;
+  color: var(--muted);
   background: #f7f8ef;
-  font-size: 9px !important;
+  font-size: var(--text-secondary);
   font-weight: 700;
 }
 
@@ -5698,6 +5722,22 @@ a {
   .privacy-note, .quota-note, .field-hint, .mobile-nav a { font-size: var(--text-secondary); }
   .history-delete-button { color: var(--danger); }
   .account-danger-zone { border-inline-start: 3px solid var(--danger); }
+  .history-toolbar span, .history-status-filter, .history-pagination > span,
+  .history-empty-state { color: var(--muted); font-size: var(--text-secondary); }
+  .history-toolbar .sample-chip { color: var(--primary); background: var(--mint); border-color: var(--border); }
+  .mobile-topbar .button, .billing-status { font-size: var(--text-secondary); }
+  .mobile-nav a { text-align: center; line-height: 1.25; }
+  .dark .report-version-change, .dark .report-version-link {
+    background: var(--surface);
+    border-color: var(--border);
+  }
+  .dark .report-version-heading a, .dark .report-version-link > span:last-child,
+  .dark .report-page .report-eyebrow, .dark .account-data-panel .report-eyebrow { color: var(--primary); }
+  .dark .report-version-change strong, .dark .report-truth-note strong { color: var(--foreground); }
+}
+@media screen and (max-width: 420px) {
+  .mobile-nav { gap: 1px; padding-inline: 3px; }
+  .mobile-nav a { letter-spacing: -.025em; }
 }
 @container (min-width: 40rem) {
   .analysis-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
