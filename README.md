@@ -148,6 +148,12 @@ Review up to six suggested edits. The app checks that each excerpt appears once 
 
 Copy your revised text or download a TXT file before leaving. Edits live only in the current page. The saved report, original resume, score and report PDF remain unchanged. To score the revised text separately, copy it into **Run again** and submit a new analysis.
 
+## AI cover letter
+
+In History, open a completed report and choose **Draft cover letter**. Matchwise sends the saved resume, job description, role and company to Gemini. Each generation uses one monthly request, including provider failures and results with no usable evidence. Editing, copying and downloading the text use no additional requests.
+
+The draft is in English. Expand **Resume lines used in the draft** to review the excerpts Gemini cited. The app checks excerpts against the resume, compares numeric claims and filters some names found only in the job post. These checks cannot verify every claim. Check the wording, replace the signature placeholder, then copy or download the TXT file before leaving. The app keeps edits in the current page only. The report PDF, saved score and account export stay unchanged.
+
 ## Request limits
 
 These rolling windows apply to requests made through Matchwise. Supabase Auth and Gemini can also apply their own limits.
@@ -159,7 +165,7 @@ These rolling windows apply to requests made through Matchwise. Supabase Auth an
 | Request password reset | 1 per minute | Normalized email |
 | All three auth forms combined on Vercel | 30 per minute | Platform-provided client IP, when available |
 | Upload, including invalid files | 10 per minute | Signed-in account |
-| Analysis, resume rewrite and scanned PDF OCR combined | 5 per minute | Signed-in account |
+| Analysis, resume rewrite, cover letter and scanned PDF OCR combined | 5 per minute | Signed-in account |
 
 Short-term blocks happen before reserving monthly quota. Uploads return HTTP 429 with `Retry-After` in seconds. Server actions use form errors. The Stripe webhook keeps its own signature verification.
 
@@ -184,7 +190,9 @@ For signed-in tests, use a test Supabase project with all migrations applied and
 
 - `pnpm test:e2e --ocr` tests consent and cancellation on synthetic scanned PDFs. A local Gemini stub checks the submitted bytes and simulates a provider failure. The real quota counter uses two slots on the disposable test account only.
 - `pnpm test:e2e --billing` checks Stripe sandbox Checkout, subscription updates, concurrent deliveries, customer portal, cancellation and a Test Clock renewal without calling Gemini. It uses two disposable Supabase accounts and consumes one temporary quota slot. Enable the sandbox billing portal first.
-- `pnpm test:e2e --journey` tests the signed-in workflow without sending data to Gemini or creating Stripe objects. It uses synthetic AI responses with the real account, quota, upload and report code on a disposable Supabase account. It exercises two report versions, rewrite review and TXT download, PDF and JSON export, search, filtering, pagination, deletion and the Free limit. The layout check covers six workspace pages at 360, 820, 1440 and 1920 pixels in light and dark mode.
+- `pnpm test:e2e --journey` tests the signed-in workflow without sending data to Gemini or creating Stripe objects. It uses synthetic AI responses with the real account, quota, upload and report code on a disposable Supabase account. It exercises two report versions, rewrite review, cover letter editing and failed generation, TXT download, PDF and JSON export, search, filtering, pagination, deletion and the Free limit. The layout check covers six workspace pages at 360, 820, 1440 and 1920 pixels in light and dark mode.
+
+- `pnpm test:e2e --letter-live` sends a synthetic resume and job post to Gemini once through the local report page. It checks the returned evidence, monthly usage and original report on a disposable account. Provider quotas or charges may apply. Set `E2E_SCREENSHOTS` to a local folder for expanded desktop and mobile previews.
 
   For optional accessibility checks, set `E2E_AXE_PATH` to a trusted local copy of `axe.min.js` from axe-core. The test runs WCAG checks at 360 and 1440 pixels. Set `E2E_SCREENSHOTS` to a directory outside the repository to save mobile, tablet and desktop previews. Screenshots can contain the disposable account address.
 - `pnpm test:e2e --files` checks login, TXT, DOCX and text PDF uploads, invalid files, and A4 print output from a sample report. It skips paid AI analysis and Stripe session creation.

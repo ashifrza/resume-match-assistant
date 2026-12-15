@@ -4,11 +4,24 @@ import { createHash } from "node:crypto";
 const originalFetch = globalThis.fetch;
 let calls = 0;
 let rewrites = 0;
+let letters = 0;
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);
   if (url.hostname !== "generativelanguage.googleapis.com") return originalFetch(input, init);
   const payload = await new Request(input, init).json();
   const prompt = payload.contents[0].parts[0].text;
+  if (payload.generationConfig?.responseFormat?.text?.schema?.properties?.paragraphs) {
+    const { role, company, resume, job_description } = JSON.parse(prompt);
+    if (role !== "Product Analyst" || company !== "Example Retail" || !job_description.includes("dashboards") ||
+        !resume.includes("weekly SQL sales reports")) return new Response(null, { status: 400 });
+    const text = JSON.stringify({ paragraphs: [
+      { evidence: resume, text: "I created 350 reports for a retail team." },
+      ...(++letters === 1 ? [
+        { evidence: resume, text: "I created weekly SQL sales reports for a retail team. I also used Excel to validate order data, a useful check when preparing reports for operations." },
+      ] : []),
+    ] });
+    return Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
+  }
   if (payload.generationConfig?.responseFormat?.text?.schema?.properties?.edits) {
     const { role, resume, job_description } = JSON.parse(prompt);
     if (++rewrites > 1 || role !== "Product Analyst" || !job_description.includes("dashboards") ||

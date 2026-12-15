@@ -114,6 +114,8 @@
 }
 
 .actions { margin-top: 16px; flex-wrap: wrap; }
+.actions .printHelp { flex-basis: 100%; font-size: 14px; }
+.actions span:empty { display: none; }
 .panel button:disabled { cursor: not-allowed; opacity: 0.65; }
 .panel :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 

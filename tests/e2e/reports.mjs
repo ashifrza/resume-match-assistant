@@ -77,7 +77,7 @@ async function print(page) {
       assert.ok(Math.abs(size.width - 595) < 3 && Math.abs(size.height - 842) < 3, "Expected A4 report");
       const { text } = await extractText(pdf, { mergePages: true });
       assert.match(text, /Product Analyst/i);
-      assert.doesNotMatch(text, /Sign out|Save as PDF|Back to history|AI resume rewrite|Your resume preview/i);
+      assert.doesNotMatch(text, /Sign out|Save as PDF|Back to history|AI resume rewrite|Your resume preview|AI cover letter|Dear Hiring Team|Draft only marker/i);
       console.log("PDF pages", pdf.numPages, "bytes", file.length);
     } finally {
       await pdf.loadingTask.destroy();
@@ -232,6 +232,49 @@ export async function testReports({ page, origin, client, user, check, filesOnly
       assert.equal(record.match_score, 76);
       assert.equal(await usage(), 3);
     });
+    if (journey) await check("Cover letter editing, sources, quota and private exports", async () => {
+      await page.goto(origin + "/reports/" + original);
+      const panel = page.getByRole("region", { name: "AI cover letter" });
+      const generate = panel.getByRole("button", { name: "Draft cover letter" });
+      await panel.getByText("Uses 1 request · 2 left").waitFor();
+      await generate.click();
+      const editor = panel.getByLabel("Your cover letter");
+      const initial = await editor.inputValue();
+      assert.match(initial, /Product Analyst role at Example Retail/);
+      assert.match(initial, /weekly SQL sales reports/);
+      assert.doesNotMatch(initial, /350/);
+      await panel.locator("summary").click();
+      assert.equal(await panel.locator("blockquote").innerText(), resume);
+      const copy = panel.getByRole("button", { name: "Copy letter" });
+      const save = panel.getByRole("button", { name: "Download TXT" });
+      await editor.fill("   ");
+      assert.ok(await copy.isDisabled() && await save.isDisabled());
+      const revised = initial.replace("[Your name]", "Sample Applicant") + "\nDraft only marker";
+      await editor.fill(revised);
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, "clipboard", { value: { writeText: async value => { window.copied = value; } } });
+      });
+      await copy.click();
+      assert.equal(await page.evaluate(() => window.copied), revised);
+      const download = page.waitForEvent("download");
+      await save.click();
+      const file = await download;
+      assert.equal(file.suggestedFilename(), "cover-letter.txt");
+      assert.equal(await readFile(await file.path(), "utf8"), revised);
+      await print(page);
+      const records = await exported();
+      assert.equal(records.length, 2);
+      assert.equal(records.find(r => r.id === original).resume_text, resume);
+      assert.ok(!JSON.stringify(records).includes("Draft only marker"));
+      assert.equal(await usage(), 4);
+      await page.reload();
+      await panel.getByText("Uses 1 request · 1 left").waitFor();
+      assert.equal(await editor.count(), 0);
+      await generate.click();
+      await panel.getByRole("alert").filter({ hasText: /couldn’t match/ }).waitFor();
+      assert.equal(await usage(), 5);
+      assert.equal(await editor.count(), 0);
+    });
   }
   await check("History search, filters, pagination and delete confirmation", async () => {
     const drafts = Array.from({ length: 21 }, (_, i) => ({
@@ -269,12 +312,27 @@ export async function testReports({ page, origin, client, user, check, filesOnly
     }
     await page.goto(origin + "/analyze");
     await fill(page);
-    await page.locator(".form-panel button[type=submit]").click();
-    await page.getByText(/used all 5 Gemini requests/).waitFor();
+    const submitButton = page.locator(".form-panel button[type=submit]");
+    await submitButton.click();
+    const exhausted = page.getByText(/used all 5 Gemini requests/);
+    const throttled = page.getByText(/Too many requests\. Try again in \d+ seconds?/);
+    await exhausted.or(throttled).first().waitFor();
+    if (await throttled.isVisible()) {
+      // This journey now generates five AI calls. If they fit in one minute,
+      // wait out the account limiter before checking the monthly limit too.
+      const seconds = Number((await throttled.innerText()).match(/in (\d+) seconds?/)[1]);
+      assert.ok(seconds > 0 && seconds <= 60);
+      assert.equal(await usage(), 5);
+      console.log("PASS Short-term AI limiter. Waiting for the monthly quota check", seconds);
+      await new Promise(resolve => setTimeout(resolve, (seconds + 1) * 1000));
+      await submitButton.click();
+    }
+    await exhausted.waitFor();
     assert.equal(await usage(), 5);
     if (journey && original) {
       await page.goto(origin + "/reports/" + original);
-      await page.getByText("No requests left this month.").waitFor();
+      await page.getByText("No requests left this month.").first().waitFor();
+      assert.ok(await page.getByRole("button", { name: "Draft cover letter" }).isDisabled());
       assert.ok(await page.getByRole("button", { name: "Rewrite resume" }).isDisabled());
     }
   });

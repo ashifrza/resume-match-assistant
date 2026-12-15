@@ -6,7 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright-core";
 import { createClient } from "@supabase/supabase-js";
 import { testReports } from "./reports.mjs";
-import { testLiveRewrite } from "./rewrite-live.mjs";
+import { testLiveReportTool } from "./rewrite-live.mjs";
 import { testBilling, testRenewal } from "./billing.mjs";
 import { testIsolation } from "./isolation.mjs";
 import { testAuth } from "./auth.mjs";
@@ -25,9 +25,11 @@ const filesOnly = process.argv.includes("--files");
 const ocrOnly = process.argv.includes("--ocr");
 const journey = process.argv.includes("--journey");
 const rewriteLive = process.argv.includes("--rewrite-live");
+const letterLive = process.argv.includes("--letter-live");
 const billingOnly = process.argv.includes("--billing");
 const isolation = process.argv.includes("--isolation");
 const authOnly = process.argv.includes("--auth");
+const signedInModes = [filesOnly, live, isolation, authOnly, ocrOnly, billingOnly, journey, rewriteLive, letterLive].filter(Boolean);
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 const failures = [];
 
@@ -93,8 +95,8 @@ async function runSuite(browser) {
     assert.equal(errors.length, 0, "Browser runtime errors: " + errors.join(", "));
     return;
   }
-  if (!live && !filesOnly && !isolation && !ocrOnly && !billingOnly && !journey && !rewriteLive) {
-    console.log("SKIP signed-in tests. Use --auth, --files, --ocr, --journey, --rewrite-live, --billing, --isolation or --live with a test project.");
+  if (!signedInModes.length) {
+    console.log("SKIP signed-in tests. Use --auth, --files, --ocr, --journey, --rewrite-live, --letter-live, --billing, --isolation or --live with a test project.");
     return;
   }
   await withAccount(async account => {
@@ -107,8 +109,9 @@ async function runSuite(browser) {
     await page.locator(".usage-card").waitFor();
     assert.match(await page.locator(".usage-card").innerText(), /0 of 5 used/i);
     console.log("PASS Sign-in and fresh Free dashboard");
-    if (rewriteLive) {
-      await check("Live Gemini rewrite", () => testLiveRewrite({ page, origin, client, user }));
+    if (rewriteLive || letterLive) {
+      await check(letterLive ? "Live Gemini cover letter" : "Live Gemini rewrite",
+        () => testLiveReportTool({ page, origin, client, user, letterLive }));
       return;
     }
     if (ocrOnly) {
@@ -138,8 +141,8 @@ async function runSuite(browser) {
 }
 
 async function main() {
-  assert.ok([filesOnly, live, isolation, authOnly, ocrOnly, billingOnly, journey, rewriteLive].filter(Boolean).length <= 1, "Choose one signed-in test mode");
-  if (rewriteLive) assert.ok(env.GEMINI_API_KEY?.trim(), "A Gemini key is required for --rewrite-live");
+  assert.ok(signedInModes.length <= 1, "Choose one signed-in test mode");
+  if (rewriteLive || letterLive) assert.ok(env.GEMINI_API_KEY?.trim(), "A Gemini key is required for live report tests");
   assert.equal(env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, ""), appOrigin);
   assert.ok(env.STRIPE_SECRET_KEY?.startsWith("sk_test_"), "Test Stripe key required");
   // Keep the test signing secret local to this child server. Never attach to an existing server.

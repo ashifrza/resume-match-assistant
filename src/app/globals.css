@@ -4900,7 +4900,41 @@ a {
   margin: 14mm;
 }
 
+.application-print { display: none; }
+
 @media print {
+  /* The application document is a direct child of body only while printing.
+     Ordinary browser print and the report's PDF button keep the report layout. */
+  body:has(> .application-print) > :not(.application-print) {
+    display: none !important;
+  }
+
+  .application-print {
+    display: block;
+    color: #1b2724;
+    color-scheme: light;
+    margin: 3mm 4mm 0;
+    border-top: 1.5pt solid #174e43;
+    padding-top: 6mm;
+    font: 400 11pt/1.45 var(--font-geist), Arial, sans-serif;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+    orphans: 3;
+    widows: 3;
+  }
+
+  .application-print[data-document="letter"] {
+    margin: 9mm 10mm 0;
+    padding-top: 9mm;
+    font: 12pt/1.55 Georgia, "Times New Roman", serif;
+  }
+
+  .application-print p { margin: 0; }
+  .application-print p + p { margin-top: 0.85em; }
+  .application-print[data-document="letter"] p:first-child { break-after: avoid; }
+  .application-print[data-document="letter"] p:last-child { break-before: avoid; }
+
   html,
   body {
     width: 100%;
