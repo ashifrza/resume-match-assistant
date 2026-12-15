@@ -5,6 +5,7 @@ export const limits = {
   authIp: { max: 30, seconds: 60 },
   upload: { max: 10, seconds: 60 },
   gemini: { max: 5, seconds: 60 },
+  billing: { max: 8, seconds: 60 },
 };
 
 export type Scope = keyof typeof limits;

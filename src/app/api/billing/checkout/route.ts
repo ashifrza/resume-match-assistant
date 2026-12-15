@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
   const { data: existing, error: subscriptionError } = await supabase
     .from("account_subscriptions")
-    .select("provider_customer_id, provider_subscription_id, status")
+    .select("provider, provider_customer_id, provider_subscription_id, status, updated_at")
     .eq("user_id", userId)
     .maybeSingle();
 
@@ -46,26 +46,51 @@ export async function POST(request: Request) {
 
   try {
     const stripe = getStripeClient();
-    let customerId = existing?.provider_customer_id;
+    const switching = existing?.provider === "razorpay";
+    let customerId = switching ? null : existing?.provider_customer_id;
     if (!customerId) {
-      if (existing) return billingRedirect("database-not-ready");
+      if (existing && !switching) return billingRedirect("database-not-ready");
       const customer = await stripe.customers.create({
         email: typeof claims.email === "string" ? claims.email : undefined,
         metadata: { app_user_id: userId },
       }, { idempotencyKey: `matchwise-customer-${userId}` });
       // Bind the authenticated user before redirecting. Never overwrite a
       // competing checkout's customer or grant access from a return URL.
-      const { error } = await getBillingAdmin().from("account_subscriptions").insert({
+      const binding = {
         user_id: userId,
+        provider: "stripe",
         provider_customer_id: customer.id,
+        provider_subscription_id: null,
+        provider_price_id: null,
+        current_period_ends_at: null,
+        cancel_at_period_end: false,
         plan_key: "free",
         status: "incomplete",
-      });
+        updated_at: new Date().toISOString(),
+      };
+      const table = getBillingAdmin().from("account_subscriptions");
+      const { error } = switching
+        ? await table.update(binding).eq("user_id", userId).eq("provider", "razorpay")
+            .eq("updated_at", existing.updated_at).in("status", ["canceled", "incomplete_expired"])
+            .select("user_id").single()
+        : await table.insert(binding);
       if (error) {
         if (error.code !== "23505") recordFailure("billing.bind");
         return billingRedirect(error.code === "23505" ? "checkout-unavailable" : "database-not-ready");
       }
       customerId = customer.id;
+    }
+    // A concurrent switch can only win before we publish a Stripe session.
+    // After this write a competing checkout will see the open session at Stripe.
+    async function redirectToCheckout(url: string) {
+      if (process.env.RAZORPAY_KEY_ID?.trim().startsWith("rzp_test_")) {
+        const { data, error } = await getBillingAdmin().from("account_subscriptions")
+          .update({ updated_at: new Date().toISOString() })
+          .eq("user_id", userId).eq("provider", "stripe").eq("provider_customer_id", customerId)
+          .select("user_id").maybeSingle();
+        if (error || !data) return billingRedirect("subscription-exists");
+      }
+      return NextResponse.redirect(url, 303);
     }
     // Cover the gap between Checkout completing and webhook delivery.
     for await (const sub of stripe.subscriptions.list({ customer: customerId, status: "all" })) {
@@ -77,7 +102,7 @@ export async function POST(request: Request) {
           previous.metadata?.price_id !== priceId || !previous.url?.startsWith("https://checkout.stripe.com/")) {
         return billingRedirect("checkout-unavailable");
       }
-      return NextResponse.redirect(previous.url, 303);
+      return await redirectToCheckout(previous.url);
     }
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
@@ -97,7 +122,7 @@ export async function POST(request: Request) {
       return billingRedirect("checkout-unavailable");
     }
 
-    return NextResponse.redirect(session.url, 303);
+    return await redirectToCheckout(session.url);
   } catch {
     recordFailure("stripe.checkout");
     return billingRedirect("checkout-unavailable");

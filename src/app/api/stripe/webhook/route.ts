@@ -44,6 +44,7 @@ export async function POST(request: Request) {
       const { data: current, error } = await admin.from("account_subscriptions")
         .select("user_id, provider_customer_id, provider_subscription_id, provider_price_id, plan_key, status, current_period_ends_at, cancel_at_period_end, updated_at")
         .eq("provider_customer_id", customerId)
+        .eq("provider", "stripe")
         .maybeSingle();
       if (error) throw error;
       if (!current) return Response.json({ received: true, ignored: true });

@@ -35,7 +35,7 @@ export function subscriptionEvent(body: Buffer) {
 export function hostedLink(url: unknown) {
   if (typeof url !== "string") return null;
   const parsed = new URL(url);
-  if (!["https://rzp.io", "https://rzp.io.in"].includes(parsed.origin) ||
+  if (parsed.origin !== "https://rzp.io" ||
       parsed.username || parsed.password || parsed.pathname === "/") return null;
   return parsed.href;
 }

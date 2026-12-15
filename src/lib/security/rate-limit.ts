@@ -56,6 +56,6 @@ export async function limitAuth(scope: "login" | "signup" | "recovery", email: s
   return take(scope, email.trim().toLowerCase());
 }
 
-export function limitAccount(scope: "upload" | "gemini", userId: string) {
+export function limitAccount(scope: "upload" | "gemini" | "billing", userId: string) {
   return take(scope, userId);
 }

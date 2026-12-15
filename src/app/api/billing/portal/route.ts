@@ -30,6 +30,7 @@ export async function POST(request: Request) {
     .from("account_subscriptions")
     .select("provider_customer_id, provider_subscription_id")
     .eq("user_id", userId)
+    .eq("provider", "stripe")
     .maybeSingle();
 
   if (error || !subscription?.provider_customer_id || !subscription.provider_subscription_id) {

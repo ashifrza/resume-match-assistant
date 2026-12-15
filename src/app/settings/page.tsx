@@ -8,7 +8,7 @@ type SettingsSearchParams = Promise<{ delete?: string | string[] }>;
 
 const deleteMessages: Record<string, string> = {
   confirm: "The confirmation did not match. Nothing was deleted. Check the phrase and email, then try again.",
-  subscription: "Cancel your Stripe subscription from Plan & billing first. Wait for its status to show canceled, then delete your account.",
+  subscription: "Cancel your test subscription from Plan & billing first. Wait for the cancellation to sync, then delete your account.",
   "billing-check": "We could not verify your subscription status, so the account was kept. Try again after refreshing Plan & billing.",
   config: "Account deletion needs the server-only SUPABASE_SECRET_KEY in .env.local. Add it and restart the app.",
   signout: "We could not end your active sessions, so the account was kept. Try again.",

@@ -56,7 +56,7 @@ const faqs = [
   },
   {
     question: "Can I try it without paying?",
-    answer: "Yes. The Free plan includes five analyses per account each UTC month. Pro is currently a Stripe test-mode plan and does not take a real payment.",
+    answer: "Yes. The Free plan includes five analyses per account each UTC month. Pro checkout runs in test mode. No money changes hands.",
   },
 ];
 
@@ -197,7 +197,7 @@ export default function Home() {
         <div className="pricing-intro">
           <p className="landing-kicker">PLANS THAT STAY PLAIN</p>
           <h2>Start with five. Upgrade when you need more.</h2>
-          <p>Both limits reset each UTC month. Pro checkout is currently in Stripe test mode.</p>
+          <p>Both limits reset each UTC month. Pro checkout is currently in test mode.</p>
         </div>
         <div className="pricing-grid">
           <article className="pricing-card pricing-free">
@@ -210,7 +210,7 @@ export default function Home() {
           <article className="pricing-card pricing-pro">
             <div className="pricing-card-top"><span>PRO · TEST MODE</span><span className="pricing-availability">No real charge</span></div>
             <div className="pricing-price">₹499 <small>/ month</small></div>
-            <p className="pricing-description">For an active Stripe test subscription.</p>
+            <p className="pricing-description">For an active Pro test subscription.</p>
             <ul><li><Check size={15} />50 Gemini analyses per UTC month</li><li><Check size={15} />Subscription status from signed webhooks</li><li><Check size={15} />Test checkout; no real payment</li></ul>
             <Link className="pricing-link" href="/billing">View plan details <ArrowRight size={15} /></Link>
           </article>
