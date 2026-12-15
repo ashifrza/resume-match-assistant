@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { checkLayouts } from "./layouts.mjs";
 import JSZip from "jszip";
 import { extractText, getDocumentProxy } from "unpdf";
@@ -75,7 +77,7 @@ async function print(page) {
       assert.ok(Math.abs(size.width - 595) < 3 && Math.abs(size.height - 842) < 3, "Expected A4 report");
       const { text } = await extractText(pdf, { mergePages: true });
       assert.match(text, /Product Analyst/i);
-      assert.doesNotMatch(text, /Sign out|Save as PDF|Back to history/i);
+      assert.doesNotMatch(text, /Sign out|Save as PDF|Back to history|AI resume rewrite|Your resume preview/i);
       console.log("PDF pages", pdf.numPages, "bytes", file.length);
     } finally {
       await pdf.loadingTask.destroy();
@@ -168,6 +170,68 @@ export async function testReports({ page, origin, client, user, check, filesOnly
       }
       assert.equal(await usage(), 2);
     });
+    if (journey) await check("Review, copy and download selected AI edits without modifying History", async () => {
+      await page.goto(origin + "/reports/" + original);
+      const panel = page.getByRole("region", { name: "AI resume rewrite" });
+      await panel.getByText("Uses 1 request · 3 left").waitFor();
+      await panel.getByRole("button", { name: "Rewrite resume" }).click();
+      const preview = panel.getByLabel("Your resume preview");
+      await preview.waitFor();
+      assert.equal(await preview.inputValue(), resume);
+      // The server-rendered sidebar can arrive just after the client preview.
+      await page.locator(".sidebar .quota-count").filter({ hasText: /^3\s*\/\s*5$/ }).waitFor({ timeout: 8000 });
+      assert.equal(await panel.getByRole("checkbox").count(), 1);
+      const copy = panel.getByRole("button", { name: "Copy resume" });
+      assert.ok(await copy.isDisabled());
+      const toggle = panel.getByRole("checkbox", { name: "Use change 1" });
+      await toggle.check();
+      const revised = await preview.inputValue();
+      assert.match(revised, /^Sample Analyst used Excel/);
+      assert.doesNotMatch(revised, /Python/);
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, "clipboard", { value: { writeText: async value => { window.copied = value; } } });
+      });
+      await copy.click();
+      assert.equal(await page.evaluate(() => window.copied), revised);
+      const download = page.waitForEvent("download");
+      await panel.getByRole("button", { name: "Download TXT" }).click();
+      const file = await download;
+      assert.equal(file.suggestedFilename(), "revised-resume.txt");
+      assert.equal(await readFile(await file.path(), "utf8"), revised);
+      await print(page);
+      for (const [width, theme] of [[360, "dark"], [1440, "light"]]) {
+        await page.setViewportSize({ width, height: width === 360 ? 800 : 960 });
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+        await page.locator("html." + theme).waitFor();
+        assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth));
+        if (width === 360) {
+          for (const control of [toggle, copy]) {
+            await control.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+            await control.click({ trial: true, timeout: 3000 });
+          }
+        }
+        if (process.env.E2E_SCREENSHOTS) {
+          // Leave room for both sticky bars when capturing the full card.
+          const height = await panel.evaluate(el => el.offsetHeight + 220);
+          await page.setViewportSize({ width, height });
+          await panel.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+          await panel.screenshot({
+            path: join(process.env.E2E_SCREENSHOTS, "rewrite-" + width + "-" + theme + ".png"),
+          });
+        }
+      }
+      await toggle.uncheck();
+      assert.equal(await preview.inputValue(), resume);
+      await page.reload();
+      await panel.getByText("Uses 1 request · 2 left").waitFor();
+      assert.equal(await preview.count(), 0);
+      const reports = await exported();
+      assert.equal(reports.length, 2);
+      const record = reports.find(r => r.id === original);
+      assert.equal(record.resume_text, resume);
+      assert.equal(record.match_score, 76);
+      assert.equal(await usage(), 3);
+    });
   }
   await check("History search, filters, pagination and delete confirmation", async () => {
     const drafts = Array.from({ length: 21 }, (_, i) => ({
@@ -208,5 +272,10 @@ export async function testReports({ page, origin, client, user, check, filesOnly
     await page.locator(".form-panel button[type=submit]").click();
     await page.getByText(/used all 5 Gemini requests/).waitFor();
     assert.equal(await usage(), 5);
+    if (journey && original) {
+      await page.goto(origin + "/reports/" + original);
+      await page.getByText("No requests left this month.").waitFor();
+      assert.ok(await page.getByRole("button", { name: "Rewrite resume" }).isDisabled());
+    }
   });
 }

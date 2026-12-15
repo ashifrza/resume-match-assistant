@@ -140,6 +140,14 @@ History has a private JSON export containing all of the signed-in user's saved r
 
 Account settings lets a signed-in user permanently delete their Supabase account and saved app data after entering the exact confirmation phrase and their account email. Deletion requires the server-only `SUPABASE_SECRET_KEY`; the app first ends all active sessions. If a Stripe subscription is linked, the user must cancel it and wait for its status to sync as canceled before deletion. The existing foreign keys delete the user's reports and local subscription row; no migration is needed.
 
+## AI resume rewrite
+
+Open a completed report in History and choose **Rewrite resume**. The server retrieves your saved resume and job description for that report and sends them with the role and company to Gemini. One rewrite uses one monthly Gemini request, including attempts that fail at the provider or return no usable changes.
+
+Review up to six suggested edits. The app checks that each excerpt appears once in the original and filters changes to numbers, unfamiliar words and some qualifiers. It also checks common English descriptions of ongoing work so “was building” stays distinct from “built”. Check the meaning yourself before selecting a change. No changes are selected by default.
+
+Copy your revised text or download a TXT file before leaving. Edits live only in the current page. The saved report, original resume, score and report PDF remain unchanged. To score the revised text separately, copy it into **Run again** and submit a new analysis.
+
 ## Request limits
 
 These rolling windows apply to requests made through Matchwise. Supabase Auth and Gemini can also apply their own limits.
@@ -151,7 +159,7 @@ These rolling windows apply to requests made through Matchwise. Supabase Auth an
 | Request password reset | 1 per minute | Normalized email |
 | All three auth forms combined on Vercel | 30 per minute | Platform-provided client IP, when available |
 | Upload, including invalid files | 10 per minute | Signed-in account |
-| Analysis and scanned PDF OCR combined | 5 per minute | Signed-in account |
+| Analysis, resume rewrite and scanned PDF OCR combined | 5 per minute | Signed-in account |
 
 Short-term blocks happen before reserving monthly quota. Uploads return HTTP 429 with `Retry-After` in seconds. Server actions use form errors. The Stripe webhook keeps its own signature verification.
 
@@ -176,12 +184,13 @@ For signed-in tests, use a test Supabase project with all migrations applied and
 
 - `pnpm test:e2e --ocr` tests consent and cancellation on synthetic scanned PDFs. A local Gemini stub checks the submitted bytes and simulates a provider failure. The real quota counter uses two slots on the disposable test account only.
 - `pnpm test:e2e --billing` checks Stripe sandbox Checkout, subscription updates, concurrent deliveries, customer portal, cancellation and a Test Clock renewal without calling Gemini. It uses two disposable Supabase accounts and consumes one temporary quota slot. Enable the sandbox billing portal first.
-- `pnpm test:e2e --journey` tests the signed-in workflow without sending data to Gemini or creating Stripe objects. It uses synthetic AI responses with the real account, quota, upload and report code on a disposable Supabase account. It exercises two report versions, PDF and JSON export, search, filtering, pagination, deletion and the Free limit. The layout check covers six workspace pages at 360, 820, 1440 and 1920 pixels in light and dark mode.
+- `pnpm test:e2e --journey` tests the signed-in workflow without sending data to Gemini or creating Stripe objects. It uses synthetic AI responses with the real account, quota, upload and report code on a disposable Supabase account. It exercises two report versions, rewrite review and TXT download, PDF and JSON export, search, filtering, pagination, deletion and the Free limit. The layout check covers six workspace pages at 360, 820, 1440 and 1920 pixels in light and dark mode.
 
   For optional accessibility checks, set `E2E_AXE_PATH` to a trusted local copy of `axe.min.js` from axe-core. The test runs WCAG checks at 360 and 1440 pixels. Set `E2E_SCREENSHOTS` to a directory outside the repository to save mobile, tablet and desktop previews. Screenshots can contain the disposable account address.
 - `pnpm test:e2e --files` checks login, TXT, DOCX and text PDF uploads, invalid files, and A4 print output from a sample report. It skips paid AI analysis and Stripe session creation.
 - `pnpm test:e2e --auth` checks signup validation, confirmation, password recovery, used links, sign-in and sign-out. It generates links for a temporary account using Supabase Admin and sends no emails. Run `node --test tests/*.test.mjs` for offline redirect, PKCE, session and rate-limit checks.
 - `pnpm test:e2e --isolation` uses two temporary Free accounts. It checks report visibility, direct URLs, private export, quota separation and deletion through Settings. It consumes one test quota slot without calling Gemini or creating Stripe objects.
+- `pnpm test:e2e --rewrite-live` uses one real Gemini request on a synthetic report in a disposable test account. It checks that edits preserve numbers, qualifications and ongoing work, that skills found only in the job description stay out of the resume, and that the original report stays intact. Gemini usage or charges may apply. Set `E2E_SCREENSHOTS` to a local folder to review the suggested wording visually.
 - `pnpm test:e2e --live` runs the upload checks and uses two real Gemini requests for a new report and a linked revision. It checks history, pagination, deletion, JSON export and the monthly quota. Configure a Gemini key and model, recurring Stripe test price and test billing portal. Provider quotas or Gemini charges may apply.
 
 The billing test creates and expires a Stripe Checkout session, then uses a separate Stripe test subscription. It signs local webhook requests with a temporary secret, checks replay and cancellation, and removes the test customer. Stripe keeps sandbox event history. Hosted card entry, email delivery, live Gemini OCR accuracy and public webhook delivery are outside these tests.

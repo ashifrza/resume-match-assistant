@@ -3,12 +3,24 @@ import { createHash } from "node:crypto";
 // Preloaded only by the isolated --ocr and --journey test servers.
 const originalFetch = globalThis.fetch;
 let calls = 0;
+let rewrites = 0;
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);
   if (url.hostname !== "generativelanguage.googleapis.com") return originalFetch(input, init);
-  calls++;
   const payload = await new Request(input, init).json();
   const prompt = payload.contents[0].parts[0].text;
+  if (payload.generationConfig?.responseFormat?.text?.schema?.properties?.edits) {
+    const { role, resume, job_description } = JSON.parse(prompt);
+    if (++rewrites > 1 || role !== "Product Analyst" || !job_description.includes("dashboards") ||
+        !resume.includes("weekly SQL sales reports")) return new Response(null, { status: 400 });
+    const text = JSON.stringify({ edits: [
+      { original: resume, replacement: "Sample Analyst created dashboards with Python.", reason: "Unsupported skill" },
+      { original: resume, replacement: "Sample Analyst used Excel to validate order data and created weekly SQL sales reports for a retail team.",
+        reason: "Put data validation first for this role." },
+    ] });
+    return Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
+  }
+  calls++;
   if (prompt && !payload.contents[0].parts[0].inline_data) {
     const { resume, job_description } = JSON.parse(prompt);
     if (!resume || !job_description || calls > 2) return new Response(null, { status: 400 });

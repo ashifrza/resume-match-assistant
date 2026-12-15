@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/icon";
 import { PrintReportButton } from "@/components/print-report-button";
-import { ResumeRewrite } from "@/components/resume-rewrite";
+import { ReportTools } from "@/components/report-tools";
 import { requireUser } from "@/lib/auth/require-user";
 import type { EvidencePoint } from "@/lib/ai/analyze-resume";
 import { createClient } from "@/lib/supabase/server";
@@ -517,7 +517,7 @@ export default async function ReportPage({
               </div>
             </div>
 
-            <ResumeRewrite
+            <ReportTools
               key={report.id}
               reportId={report.id}
               remaining={usage.available ? Math.max(0, usage.limit - usage.used) : null}

@@ -6,8 +6,18 @@ export type RewriteEdit = {
 };
 
 const connectors = new Set("a an the and of in to for with on by from using through across at as".split(" "));
-const qualifiers = /\b(?:not|never|without|no|learning|studying|assisted|supported|helped|basic|introductory|exposure|familiar|partial|prototype|personal|practice|sample|mock|simulated|coursework|planned|proposed|pending|approximately|up to|under supervision)\b/gi;
+const qualifiers = /\b(?:not|never|without|no|only|limited|beginner|learning|studying|assisted|supported|helped|basic|introductory|exposure|familiar|partial|prototype|personal|practice|sample|mock|simulated|coursework|planned|proposed|pending|approximately|up to|under supervision|in progress|in training)\b|n['’]t\b/gi;
+const pastTense = new Map([
+  ["building", "built"], ["writing", "wrote"], ["leading", "led"], ["running", "ran"],
+  ["using", "used"], ["making", "made"], ["driving", "drove"], ["setting", "set"],
+  ["testing", "tested"], ["designing", "designed"], ["developing", "developed"],
+  ["creating", "created"], ["implementing", "implemented"], ["managing", "managed"],
+  ["working", "worked"], ["maintaining", "maintained"], ["improving", "improved"],
+  ["analyzing", "analyzed"], ["delivering", "delivered"], ["optimizing", "optimized"],
+]);
 const quantities = /[~<>$€£₹]?\d+(?:[.,:/-]\d+)*[%+a-z]*/gi;
+const progressMarkers = /\b(?:currently|ongoing|still|unfinished|in development|under development|working towards?)\b/g;
+const progressiveVerb = /(?:^|\b(?:am|is|are|was|were|been|being|currently|still)\s+)(?:\w+ly\s+)?([a-z]+ing)\b/g;
 const words = /[\p{L}\p{M}\p{N}]+(?:[.'/-][\p{L}\p{M}\p{N}]+)*[+#]*/gu;
 
 function sameMatches(before: string, after: string, pattern: RegExp) {
@@ -20,12 +30,17 @@ function grounded(original: string, replacement: string) {
   const before = original.toLowerCase();
   const after = replacement.toLowerCase();
   if (!sameMatches(before, after, quantities) || !sameMatches(before, after, qualifiers)) return false;
+  if (!sameMatches(before, after, progressMarkers)) return false;
 
   const vocabulary = new Set(before.match(words));
+  // "Was building" describes work in progress. "Built" implies completion.
+  const ongoing = new Set(Array.from(before.matchAll(progressiveVerb), match => match[1]));
   for (const word of [...vocabulary]) {
-    if (word.endsWith("ing") && word.length > 5) vocabulary.add(word.slice(0, -3) + "ed");
+    const past = pastTense.get(word);
+    if (past && !ongoing.has(word)) vocabulary.add(past);
   }
-  const tokens = after.match(words) ?? [];
+  const tokens: string[] = after.match(words) ?? [];
+  if ([...ongoing].some(word => !tokens.includes(word))) return false;
   return tokens.length >= 3 && tokens.every(word => vocabulary.has(word) || connectors.has(word));
 }
 
@@ -44,7 +59,7 @@ export function validateRewrite(resume: string, result: unknown): RewriteEdit[] 
     const reason = item.reason.trim();
     if (original.length < 16 || original.length > 500 || !replacement || replacement.length > 500 ||
         !reason || reason.length > 200 || original === replacement ||
-        /[\r\n@<>]|https?:|www\.|\p{Cf}/iu.test(original + replacement + reason)) continue;
+        /[@<>]|https?:|www\.|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/iu.test(original + replacement + reason)) continue;
 
     const start = resume.indexOf(original);
     const end = start + original.length;
