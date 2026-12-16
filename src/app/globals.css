@@ -4677,6 +4677,26 @@ a {
   gap: 9px;
 }
 
+.billing-checkout-form form,
+.billing-checkout-form .button {
+  max-width: 100%;
+}
+
+.billing-cancel {
+  font-size: 15px;
+  margin-top: 8px;
+}
+
+.billing-cancel summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.billing-cancel p {
+  margin: 12px 0;
+}
+
 .billing-checkout-form > span {
   color: #64756c;
   font-size: 11px;

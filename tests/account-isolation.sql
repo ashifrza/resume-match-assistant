@@ -18,6 +18,7 @@ grant usage on schema auth to anon, authenticated, service_role;
 \ir ../supabase/migrations/20261204000000_add_plan_aware_analysis_quota.sql
 \ir ../supabase/migrations/20261208000000_add_report_version_tracking.sql
 \ir ../supabase/migrations/20261214000000_add_request_limits.sql
+\ir ../supabase/migrations/20261216000000_add_razorpay_test_subscriptions.sql
 
 set local plpgsql.check_asserts = on;
 do $$
@@ -96,6 +97,33 @@ begin
 end $$;
 \echo PASS report ownership, version links and Free quota boundary
 
+reset role;
+insert into public.account_subscriptions
+  (user_id, provider, provider_subscription_id, provider_price_id, plan_key, status, current_period_ends_at)
+values ('bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb', 'razorpay', 'sub_test', 'plan_test', 'pro', 'active', now() + interval '1 month');
+set local role authenticated;
+do $$
+begin
+  assert (select count(*) = 1 and bool_and(provider = 'razorpay') from public.account_subscriptions);
+  assert (select analyses_used = 5 and quota_limit = 50 from public.get_analysis_usage());
+  for i in 6..50 loop
+    assert (select allowed and analyses_used = i and quota_limit = 50 from public.consume_analysis_quota());
+  end loop;
+  assert (select not allowed and analyses_used = 50 from public.consume_analysis_quota());
+end $$;
+reset role;
+update public.account_subscriptions set current_period_ends_at = now() where provider = 'razorpay';
+set local role authenticated;
+do $$
+begin
+  assert (select quota_limit = 5 and analyses_used = 50 from public.get_analysis_usage());
+  assert (select not allowed and quota_limit = 5 from public.consume_analysis_quota());
+end $$;
+reset role;
+delete from public.account_subscriptions where provider = 'razorpay';
+set local role authenticated;
+\echo PASS Razorpay upgrade, monthly ceiling, expiration and provider isolation
+
 set local request.jwt.claim.sub = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
 do $$
 begin
@@ -108,7 +136,7 @@ do $$
 begin
   assert not exists (select from public.account_subscriptions);
   assert (select count(*) = 1 and bool_and(user_id = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb') from public.resume_analyses);
-  assert (select count(*) = 1 and bool_and(user_id = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb' and analyses_used = 5) from public.analysis_usage);
+  assert (select count(*) = 1 and bool_and(user_id = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb' and analyses_used = 50) from public.analysis_usage);
 end $$;
 rollback;
 \echo PASS isolated Pro usage and account deletion cascades. Rolled back.

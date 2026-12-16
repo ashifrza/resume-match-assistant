@@ -33,11 +33,17 @@ function check() {
 
   const source = readFileSync(".env.local", "utf8");
   const env = parseEnv(source);
+  if (Object.keys(env).some(name => name.startsWith("RAZORPAY_") && env[name])) {
+    requireCheck(/^rzp_test_[a-zA-Z0-9]+$/.test(env.RAZORPAY_KEY_ID ?? ""), "Expected a Razorpay test key ID.");
+    requireCheck(/^plan_[a-zA-Z0-9]+$/.test(env.RAZORPAY_PLAN_ID ?? ""), "Expected a Razorpay plan ID.");
+    privateNames.push("RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET");
+  }
   for (const name of privateNames) {
     const value = env[name];
     const definitions = source.match(new RegExp("^\\s*(?:export\\s+)?" + name + "\\s*=", "gm"));
     requireCheck(definitions?.length === 1, name + " must be defined exactly once.");
-    requireCheck(value?.length >= 24 && !/\s|replace_me|your_gemini/i.test(value), name + " looks invalid.");
+    const minimum = name.startsWith("RAZORPAY_") ? 16 : 24;
+    requireCheck(value?.length >= minimum && !/\s|replace_me|your_gemini/i.test(value), name + " looks invalid.");
   }
   requireCheck(env.STRIPE_SECRET_KEY.startsWith("sk_test_"), "Expected a Stripe test key.");
   requireCheck(env.STRIPE_WEBHOOK_SECRET.startsWith("whsec_"), "Unexpected webhook secret format.");

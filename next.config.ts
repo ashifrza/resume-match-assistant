@@ -18,7 +18,7 @@ const csp = [
   "frame-ancestors 'none'",
   "frame-src 'none'",
   "object-src 'none'",
-  "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+  "form-action 'self' https://checkout.stripe.com https://billing.stripe.com https://rzp.io https://api.razorpay.com https://pages.razorpay.com",
   "script-src 'self' 'unsafe-inline'" + (dev ? " 'unsafe-eval'" : ""),
   "script-src-attr 'none'",
   "style-src 'self' 'unsafe-inline'",

@@ -4,6 +4,7 @@ import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/icon";
 import { requireUser } from "@/lib/auth/require-user";
 import { isStripeTestCheckoutConfigured } from "@/lib/billing/stripe";
+import { testConfig } from "@/lib/billing/razorpay-test";
 import { isEnded } from "@/lib/billing/subscription";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -13,6 +14,7 @@ import {
 } from "@/lib/usage/analysis-quota";
 
 type SubscriptionRecord = {
+  provider: "stripe" | "razorpay";
   plan_key: string;
   status: string;
   current_period_ends_at: string | null;
@@ -49,7 +51,7 @@ export default async function BillingPage({
       return supabase
         .from("account_subscriptions")
         .select(
-          "plan_key, status, current_period_ends_at, cancel_at_period_end, provider_customer_id, provider_subscription_id",
+          "provider, plan_key, status, current_period_ends_at, cancel_at_period_end, provider_customer_id, provider_subscription_id",
         )
         .maybeSingle();
     })(),
@@ -72,7 +74,11 @@ export default async function BillingPage({
     subscriptionResult.error?.code ?? "",
   );
   const checkoutConfigured = isStripeTestCheckoutConfigured();
+  const razorpayConfigured = Boolean(testConfig(process.env));
+  const provider = subscription?.provider === "razorpay" ? "Razorpay" : "Stripe";
+  const razorpayLinked = subscription?.provider === "razorpay" && !isEnded(subscription.status);
   const canManageSubscription = Boolean(
+    subscription?.provider === "stripe" &&
     process.env.STRIPE_SECRET_KEY?.trim().startsWith("sk_test_") &&
     subscription?.provider_customer_id &&
     subscription.provider_subscription_id && !isEnded(subscription.status),
@@ -81,6 +87,11 @@ export default async function BillingPage({
     typeof params.checkout === "string" ? params.checkout : "";
   const portalState = typeof params.portal === "string" ? params.portal : "";
   const checkoutMessages: Record<string, string> = {
+    "stripe-open": "Your Stripe checkout is still open. Finish it or wait for it to expire before switching to Razorpay.",
+    "razorpay-unavailable": "Razorpay could not complete this request. Check your plan before trying again.",
+    "razorpay-retry": "Your checkout changed in another tab. Check the current plan and try again.",
+    "razorpay-limited": "Please wait a minute before checking Razorpay again.",
+    "razorpay-synced": "We checked your Razorpay test subscription. Your current plan is shown above.",
     success:
       "Stripe returned you from test checkout. The signed webhook updates your subscription and monthly quota; refresh in a moment if the status still looks unchanged.",
     cancelled: "Test checkout was cancelled. No payment was made.",
@@ -139,8 +150,8 @@ export default async function BillingPage({
             <p>
               {hasActiveSubscription
                 ? usage.limit === PRO_MONTHLY_ANALYSIS_LIMIT
-                  ? `Your Stripe test subscription is ${subscription?.status}. You can run ${usage.limit} Gemini analyses per UTC month.`
-                  : `Your Stripe test subscription is ${subscription?.status}. The current limit is ${usage.limit} per UTC month until the plan-aware quota migration is run.`
+                  ? `Your ${provider} test subscription is ${subscription?.status}. You can run ${usage.limit} Gemini analyses per UTC month.`
+                  : `Your ${provider} test subscription is ${subscription?.status}. The current limit is ${usage.limit} per UTC month until the plan-aware quota migration is run.`
                 : "Five AI analyses per UTC month. No payment method is needed for the Free plan."}
             </p>
           </div>
@@ -258,13 +269,12 @@ export default async function BillingPage({
           </div>
           <h2>Pro test plan</h2>
           <p className="billing-plan-description">
-            A test subscription unlocks 50 Gemini analyses per UTC month. Stripe
-            test mode does not charge a real payment.
+            Try Pro with a simulated monthly payment. No real money changes hands.
           </p>
           <ul>
             <li>
               <Icon name="check" size={14} />
-              Stripe-hosted test checkout
+              Hosted checkout with test payment details
             </li>
             <li>
               <Icon name="check" size={14} />
@@ -275,17 +285,29 @@ export default async function BillingPage({
               50 Gemini analyses each UTC month
             </li>
           </ul>
-          {checkoutConfigured && !hasActiveSubscription && !canManageSubscription ? (
-            <form
-              action="/api/billing/checkout"
-              method="post"
-              className="billing-checkout-form"
-            >
-              <button className="button button-dark" type="submit">
-                Start test checkout <Icon name="arrow-right" size={15} />
-              </button>
-              <span>Test mode only. No real charge.</span>
-            </form>
+          {razorpayLinked ? (
+            <div className="billing-checkout-form">
+              <strong>Razorpay · {subscription.status.replaceAll("_", " ")}</strong>
+              {razorpayConfigured ? (
+                <>
+                  {subscription.status === "incomplete" && (
+                    <form action="/api/billing/razorpay?action=checkout" method="post">
+                      <button className="button button-dark" type="submit">Resume test checkout</button>
+                    </form>
+                  )}
+                  <form action="/api/billing/razorpay?action=refresh" method="post">
+                    <button className="button button-outline" type="submit">Check payment status</button>
+                  </form>
+                  <details className="billing-cancel">
+                    <summary>Cancel Razorpay test subscription</summary>
+                    <p>This ends the test subscription immediately. Your usage count stays the same.</p>
+                    <form action="/api/billing/razorpay?action=cancel" method="post">
+                      <button className="button button-outline" type="submit">Confirm cancellation</button>
+                    </form>
+                  </details>
+                </>
+              ) : <span>Razorpay test mode needs to be configured to manage this subscription.</span>}
+            </div>
           ) : hasActiveSubscription || canManageSubscription ? (
             <div className="billing-checkout-form">
               {canManageSubscription ? (
@@ -299,7 +321,28 @@ export default async function BillingPage({
                   A Pro test subscription is active
                 </span>
               )}
-              <span>Opens Stripe’s test-mode billing portal.</span>
+              {canManageSubscription && <span>Opens Stripe’s test-mode billing portal.</span>}
+            </div>
+          ) : (checkoutConfigured || razorpayConfigured) && !subscriptionResult.error ? (
+            <div className="billing-checkout-form">
+              {checkoutConfigured && (
+                <form action="/api/billing/checkout" method="post">
+                  <button className="button button-dark" type="submit">
+                    {razorpayConfigured ? "Start test checkout with Stripe" : "Start test checkout"}
+                    <Icon name="arrow-right" size={15} />
+                  </button>
+                </form>
+              )}
+              {razorpayConfigured && (
+                <>
+                  <form action="/api/billing/razorpay?action=checkout" method="post">
+                    <button className="button button-outline" type="submit">
+                      Test with Razorpay <Icon name="arrow-right" size={15} />
+                    </button>
+                  </form>
+                  <span>Razorpay simulates ₹499/month for 12 months. Return here after checkout to check your plan.</span>
+                </>
+              )}
             </div>
           ) : (
             <button
@@ -313,7 +356,7 @@ export default async function BillingPage({
         </section>
       </div>
 
-      {!checkoutConfigured && (
+      {!checkoutConfigured && !razorpayConfigured && (
         <details className="billing-setup-details">
           <summary>Set up Stripe test mode</summary>
           <ol>
@@ -359,11 +402,8 @@ export default async function BillingPage({
       <aside className="billing-safety-note">
         <Icon name="shield" size={16} />
         <p>
-          <strong>Test mode only.</strong> Checkout is created only with a
-          Stripe <code>sk_test_</code> key. Stripe’s signed webhook, not the
-          return page, updates subscription status. Active Pro test
-          subscriptions receive 50 monthly analyses after the plan-aware quota
-          migration is applied.
+          <strong>Test mode only.</strong> Use test payment details. Pro access
+          starts after our server verifies the subscription with the payment provider.
         </p>
       </aside>
     </AppShell>
