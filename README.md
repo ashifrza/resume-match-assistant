@@ -22,7 +22,9 @@ git commit -m "Describe the feature"
 git push
 ```
 
-Stage new files by name with `git add path/to/file`. With the [one-time Git connection](DEPLOYMENT.md#production) active, pushing to `main` triggers Production. Other branches get previews. Check the commit SHA and Ready status under Deployments. Run `node tests/e2e/production.mjs` with Edge installed to check the public URL.
+Stage new files by name with `git add path/to/file` before committing. Vercel project `matchwise-preview` is connected to the private GitHub repository `ashifrza/resume-match-assistant`. Run `git push` on `main` to deploy to Production. Other branches get previews.
+
+Check [Deployments](https://vercel.com/ashifrzas-projects/matchwise-preview/deployments) for the latest commit and a **Ready** status. Run `node tests/e2e/production.mjs` with Edge installed to check the public URL. If the Git connection is ever removed, follow the [reconnection steps](DEPLOYMENT.md#production).
 
 The numbered sections below document the build history. For a fresh database, apply all migrations once in filename order.
 
