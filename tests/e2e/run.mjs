@@ -58,6 +58,19 @@ async function publicChecks(page) {
   assert.doesNotMatch(headers["content-security-policy"], /unsafe-eval/);
   assert.equal(headers["x-powered-by"], undefined);
   await page.locator("html.light, html.dark").waitFor();
+  await page.getByRole("navigation", { name: "Footer" }).getByText("Privacy").click();
+  await page.waitForURL(origin + "/help#privacy");
+  for (const topic of ["privacy", "terms", "refunds", "contact"]) {
+    await page.locator("#" + topic + " h2").waitFor();
+  }
+  await page.getByRole("button", { name: "Choose appearance" }).click();
+  await page.getByRole("button", { name: "Dark", exact: true }).click();
+  await page.locator("html.dark").waitFor();
+  await page.reload();
+  await page.locator("html.dark").waitFor();
+  await page.getByRole("button", { name: "Choose appearance" }).click();
+  await page.getByRole("button", { name: "System", exact: true }).click();
+  await page.locator("html.light").waitFor();
   await page.goto(origin + "/dashboard");
   await page.waitForURL("**/login?next=**");
   await page.locator("input[name=email]").waitFor();
@@ -69,6 +82,12 @@ async function publicChecks(page) {
     data: "private-test-marker", headers: { "stripe-signature": "private-test-marker" },
   });
   assert.equal(invalid.status(), 400);
+  const foreign = await request.post(origin + "/api/billing/razorpay?action=checkout", {
+    headers: { origin: "https://example.com" }, maxRedirects: 0,
+  });
+  assert.equal(foreign.status(), 403);
+  const webhook = await request.post(origin + "/api/razorpay/webhook", { data: "private-test-marker" });
+  assert.ok([400, 503].includes(webhook.status()), "Unsigned Razorpay webhook must fail closed");
   for (const endpoint of ["checkout", "portal"]) {
     const response = await request.post(origin + "/api/billing/" + endpoint, {
       maxRedirects: 0, headers: { origin: appOrigin },
@@ -79,7 +98,7 @@ async function publicChecks(page) {
 }
 
 async function runSuite(browser) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, colorScheme: "light" });
   const page = await context.newPage();
   page.setDefaultTimeout(30000);
   const errors = [];

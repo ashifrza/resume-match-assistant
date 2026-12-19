@@ -76,8 +76,8 @@ export function AuthPanel({
         <div className="auth-eyebrow"><span className="eyebrow-dot" />{content.eyebrow}</div>
         <h1>{content.title}</h1>
         <p className="auth-copy">{content.copy}</p>
-        {error && errorMessages[error] && <p className="auth-message auth-error" role="alert">{errorMessages[error]}</p>}
-        {message && successMessages[message] && <p className="auth-message auth-success" role="status">{successMessages[message]}</p>}
+        {error && Object.hasOwn(errorMessages, error) && <p className="auth-message auth-error" role="alert">{errorMessages[error]}</p>}
+        {message && Object.hasOwn(successMessages, message) && <p className="auth-message auth-success" role="status">{successMessages[message]}</p>}
 
         {mode === "login" && <form action={signInAction} className="auth-form">
           <input type="hidden" name="next" value={nextPath} />

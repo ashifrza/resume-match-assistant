@@ -1,10 +1,34 @@
-# Resume Match Assistant
+# Matchwise | Resume Match Assistant
 
-A full-stack learning project that compares a resume with a specific job description. Step 1 created the sample-data interface. Step 2 adds Supabase email/password authentication and protects the workspace pages.
+[Open Matchwise](https://matchwise-preview.vercel.app) · [Deployments](https://vercel.com/ashifrzas-projects/matchwise-preview/deployments) · [Operations guide](DEPLOYMENT.md)
+
+Compare a resume with a job description, review evidence and gaps, rewrite selected lines, draft a cover letter and compare saved versions. Sign in with Supabase. Checkout is test-only.
+
+## Add a feature and redeploy
+
+1. Use Node 24 and the pnpm version pinned in package.json. Run `pnpm install --frozen-lockfile`, copy `.env.example` to `.env.local` and fill in local settings. Never commit credentials.
+2. Start with an up-to-date `main` branch. Run `pnpm dev` once. Edit pages in `src/app`, shared controls in `src/components` and provider code in `src/lib`. Add regression tests in `tests`.
+3. For database changes, test a new migration under `supabase/migrations` and apply compatible schema changes before shipping the code. Git pushes do not migrate Supabase.
+4. Run the checks below. Stage only the feature files, review the staged diff and commit.
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+git add -p
+git diff --cached --stat
+git commit -m "Describe the feature"
+git push
+```
+
+Stage new files by name with `git add path/to/file`. With the [one-time Git connection](DEPLOYMENT.md#production) active, pushing to `main` triggers Production. Other branches get previews. Check the commit SHA and Ready status under Deployments. Run `node tests/e2e/production.mjs` with Edge installed to check the public URL.
+
+The numbered sections below document the build history. For a fresh database, apply all migrations once in filename order.
 
 ## Run from VS Code
 
-1. Open this folder in VS Code: `C:\Users\ashif\Documents\Codex\2026-10-26\t\resume-match-assistant`.
+1. Open the cloned repository in VS Code.
 2. Open **Terminal → New Terminal**.
 3. If dependencies are missing, run `pnpm install`.
 4. Run `pnpm dev` and open `http://localhost:3000`.
@@ -213,7 +237,7 @@ psql -X -d matchwise_disposable -f tests/account-isolation.sql
 
 ## Routes
 
-- `/` introduces the product.
+- `/` introduces the product. `/help` covers privacy, terms, test billing and contact.
 - `/login`, `/signup`, `/forgot-password`, and `/reset-password` handle account access.
 - `/dashboard`, `/analyze`, `/history`, `/reports/[id]`, `/billing`, and `/settings` require a verified Supabase session. A successful analysis opens its saved report page; History links back to each report.
 - `/setup` explains how to connect Supabase.

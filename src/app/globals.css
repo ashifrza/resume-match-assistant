@@ -2714,7 +2714,9 @@ a {
 .footer-brand .brand-mark { width: 30px; height: 30px; }
 .footer-brand p { margin: 6px 0 0 40px; color: #87938b; font-size: 9px; }
 .footer-note { color: var(--muted); font-size: var(--text-secondary); }
-.landing-footer nav { display: flex; gap: 18px; color: #586b60; font-size: 10px; font-weight: 650; }
+.landing-footer nav { display: flex; flex-wrap: wrap; gap: 12px 18px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.landing-footer nav a { padding-block: 6px; }
+.account-data-panel p a { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
 .landing-footer nav a:hover { color: var(--green); }
 .footer-copyright { grid-column: 1 / -1; color: #8a958e; font-size: 9px; }
 

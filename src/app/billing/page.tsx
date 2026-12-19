@@ -127,7 +127,7 @@ export default async function BillingPage({
         <div>
           <div className="breadcrumb">Workspace / Plan &amp; billing</div>
           <h1>Your plan and usage</h1>
-          <p>Check your monthly allowance and manage your test subscription.</p>
+          <p>Check your monthly allowance and manage your test subscription. <Link href="/help#refunds">Cancellations and refunds</Link></p>
         </div>
         <Link className="button button-outline" href="/analyze">
           <Icon name="plus" size={15} /> New analysis
@@ -210,7 +210,7 @@ export default async function BillingPage({
           limit shown above is enforced.
         </p>
       )}
-      {checkoutMessages[checkoutState] && (
+      {Object.hasOwn(checkoutMessages, checkoutState) && (
         <p
           className="billing-setup-note billing-checkout-message"
           role="status"
@@ -218,7 +218,7 @@ export default async function BillingPage({
           {checkoutMessages[checkoutState]}
         </p>
       )}
-      {portalMessages[portalState] && (
+      {Object.hasOwn(portalMessages, portalState) && (
         <p
           className="billing-setup-note billing-checkout-message"
           role="status"
@@ -356,7 +356,7 @@ export default async function BillingPage({
         </section>
       </div>
 
-      {!checkoutConfigured && !razorpayConfigured && (
+      {!checkoutConfigured && !razorpayConfigured && process.env.NODE_ENV === "development" && (
         <details className="billing-setup-details">
           <summary>Set up Stripe test mode</summary>
           <ol>

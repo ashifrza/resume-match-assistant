@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell";
+import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { deleteAccountAction } from "@/app/settings/actions";
 import { requireUser } from "@/lib/auth/require-user";
@@ -33,7 +34,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Set
       <section className="panel account-data-panel">
         <span className="report-eyebrow"><Icon name="shield" size={14} />YOUR SAVED DATA</span>
         <h2>Export your reports</h2>
-        <p>Download your saved report results, resume text, and job descriptions as a private JSON file.</p>
+        <p>Download your saved report results, resume text, and job descriptions as a private JSON file. <Link href="/help#privacy">How we handle your data</Link></p>
         <a className="button button-outline" href="/api/history/export" download><Icon name="file" size={15} />Export my data</a>
       </section>
 
@@ -43,7 +44,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Set
           <h2 id="delete-account-title">Delete this account</h2>
           <p>This permanently deletes your account, saved reports, resume text, job descriptions, and local subscription record. You cannot undo it. Download your data first if you want to keep a copy.</p>
         </div>
-        {deleteMessages[deleteState] && <p className="history-delete-message error" role="alert">{deleteMessages[deleteState]}</p>}
+        {Object.hasOwn(deleteMessages, deleteState) && <p className="history-delete-message error" role="alert">{deleteMessages[deleteState]}</p>}
         <form className="account-delete-form" action={deleteAccountAction}>
           <label htmlFor="delete-confirmation">Type <strong>DELETE</strong> to confirm</label>
           <input id="delete-confirmation" name="confirmation" autoComplete="off" required pattern="DELETE" />

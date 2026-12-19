@@ -235,7 +235,11 @@ export default function Home() {
       <footer className="landing-footer page-container">
         <div className="footer-brand"><Brand /><p>Resume Match Assistant</p></div>
         <p className="footer-note">A clearer comparison, before you apply.</p>
-        <nav aria-label="Footer"><Link href="/login">Sign in</Link><Link href="/signup">Create an account</Link><a href="#plans">Plans</a></nav>
+        <nav aria-label="Footer">
+          <Link href="/login">Sign in</Link><Link href="/signup">Create an account</Link><a href="#plans">Plans</a>
+          <Link href="/help#privacy">Privacy</Link><Link href="/help#terms">Terms</Link>
+          <Link href="/help#refunds">Refunds</Link><Link href="/help#contact">Contact</Link>
+        </nav>
         <span className="footer-copyright">© Matchwise · AI feedback for your review</span>
       </footer>
     </main>

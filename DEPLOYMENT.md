@@ -1,6 +1,17 @@
-# Deployment readiness
+# Matchwise deployment
 
-This is a preview deployment checklist for the current learning project. It does not authorize a public production launch or real payments. Stripe integration currently accepts only `sk_test_` keys.
+## Production
+
+The public site is [matchwise-preview.vercel.app](https://matchwise-preview.vercel.app). Keep the source repository private and all payments in test mode.
+
+1. Under [GitHub App settings](https://github.com/settings/installations), configure Vercel and add only `ashifrza/resume-match-assistant` to the existing selection. Preserve the other selections.
+2. In [Vercel Git settings](https://vercel.com/ashifrzas-projects/matchwise-preview/settings/git), connect that repository to the existing project and confirm the production branch is `main`. Skip these steps when already linked.
+3. In Production environment settings use `NEXT_PUBLIC_APP_URL=https://matchwise-preview.vercel.app`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Keep `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` and `STRIPE_WEBHOOK_SECRET` on the server. Use the hosted test endpoint's signing secret for `/api/stripe/webhook`. Redeploy after configuration changes.
+4. Push a commit to main and compare the deployment SHA with `git rev-parse HEAD`. For a failed release, promote the previous working deployment in Vercel, then revert the broken commit and push the fix.
+
+### Optional Razorpay sandbox
+
+First apply `20261216000000_add_razorpay_test_subscriptions.sql` after the earlier migrations. Configure a monthly INR 499 plan in test mode, enable subscription webhooks at `https://matchwise-preview.vercel.app/api/razorpay/webhook` and set the four Razorpay variables from `.env.example` together. Use a distinct signing secret of at least 16 characters. Without the sandbox settings the Razorpay option stays hidden and Stripe remains available.
 
 ## Current state
 

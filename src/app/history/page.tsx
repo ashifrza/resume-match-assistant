@@ -83,7 +83,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Hist
         <a className="button button-outline history-export-button" href="/api/history/export" download><Icon name="file" size={15} />Export my data</a>
       </header>
       <section className="panel">
-        {deleteMessages[deleteState] && <p className={`history-delete-message ${deleteMessages[deleteState].isError ? "error" : "success"}`} role={deleteMessages[deleteState].isError ? "alert" : "status"}>{deleteMessages[deleteState].text}</p>}
+        {Object.hasOwn(deleteMessages, deleteState) && <p className={`history-delete-message ${deleteMessages[deleteState].isError ? "error" : "success"}`} role={deleteMessages[deleteState].isError ? "alert" : "status"}>{deleteMessages[deleteState].text}</p>}
         {error ? <div className="history-empty-state" role="alert">Could not load your history. Confirm the database migration ran successfully, then refresh this page.</div> : (
           <HistoryResults analyses={analyses} totalCount={totalCount} page={page} pageCount={pageCount} query={query} status={status} />
         )}

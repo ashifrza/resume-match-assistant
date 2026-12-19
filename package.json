@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
     "test:e2e": "node --env-file=.env.local tests/e2e/run.mjs"
   },
   "dependencies": {
