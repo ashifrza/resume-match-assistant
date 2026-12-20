@@ -2252,6 +2252,50 @@ a {
   margin-top: 4px;
 }
 
+.auth-card .auth-google { width: 100%; min-height: 49px; gap: 12px; }
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.auth-divider::before, .auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.auth-password-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+.auth-password-label a { color: var(--green); font-size: 14px; font-weight: 650; }
+.auth-password-label a:hover, .auth-footnote a:hover { text-decoration: underline; }
+.auth-password-input { position: relative; }
+.auth-form .auth-password-input input { padding-right: 50px; }
+.auth-password-input button {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  width: 44px;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 9px;
+}
+.auth-password-input button:hover { color: var(--green); background: var(--surface-raised); }
+.auth-form button[disabled] { cursor: wait; opacity: .8; }
+@media (prefers-reduced-motion: no-preference) {
+  .auth-spinner { animation: auth-spin .85s linear infinite; }
+  @keyframes auth-spin { to { transform: rotate(360deg); } }
+}
+
 .auth-message {
   padding: 11px 12px;
   border: 1px solid;

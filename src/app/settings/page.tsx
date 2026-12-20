@@ -32,6 +32,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Set
       </header>
 
       <section className="panel account-data-panel">
+        <span className="report-eyebrow"><Icon name="shield" size={14} />SIGN-IN</span>
+        <h2>Account password</h2>
+        <p>You’re signed in. You can set a Matchwise password here without waiting for a reset email.</p>
+        <Link className="button button-outline" href="/reset-password">Set or change password</Link>
+      </section>
+
+      <section className="panel account-data-panel">
         <span className="report-eyebrow"><Icon name="shield" size={14} />YOUR SAVED DATA</span>
         <h2>Export your reports</h2>
         <p>Download your saved report results, resume text, and job descriptions as a private JSON file. <Link href="/help#privacy">How we handle your data</Link></p>

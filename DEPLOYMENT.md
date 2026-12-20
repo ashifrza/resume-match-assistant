@@ -47,14 +47,23 @@ First apply `20261216000000_add_razorpay_test_subscriptions.sql` after the earli
 
 ## Authentication and recovery
 
-1. Set the Supabase Site URL to the intended HTTPS application origin. Check the [redirect allow list](https://supabase.com/docs/guides/auth/redirect-urls) for both paths on each approved origin. Match the hostname used in the browser and `NEXT_PUBLIC_APP_URL`.
+1. In the production project's **Authentication → URL Configuration**, set **Site URL** to `https://matchwise-preview.vercel.app`, matching Vercel's `NEXT_PUBLIC_APP_URL`. Add all three full URLs to [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) and save. Keep localhost entries separate for development. A rejected callback can fall back to the Site URL before Matchwise receives the request.
 
    ```text
-   /auth/confirm?next=%2Fdashboard
-   /auth/confirm?next=%2Freset-password
+   https://matchwise-preview.vercel.app/auth/confirm?next=%2Fdashboard
+   https://matchwise-preview.vercel.app/auth/confirm?next=%2Freset-password
+   https://matchwise-preview.vercel.app/auth/confirm
+   ```
+
+   To check these destinations without sending email, use the target project's Supabase keys in `.env.local` and run the following from the repository root. This creates and removes one disposable account. A pass checks the redirect allow list only. Always request a fresh email after correcting settings.
+
+   ```sh
+   node --env-file=.env.local tests/e2e/auth-redirects.mjs
    ```
 
 2. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) with a verified sender before testing delivery outside the project team. Keep credentials in Supabase. Disable email link tracking that rewrites verification links. Check the project's email limits before repeating requests.
+
+   For [Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), configure the audience and branding in Google Auth Platform and create a Web application client. Use the app origin above for Authorized JavaScript origins. For Authorized redirect URIs copy the exact Supabase callback shown in Authentication → Providers → Google (`https://<project-ref>.supabase.co/auth/v1/callback`). Save the client ID and secret only in that provider panel and enable Google. If the Google app is in testing, add test users. Verify with a new account and a returning user. The button appears automatically after the public provider settings refresh (about a minute). A successful Google login should return to the requested local page, including filters. A cancellation should return to sign-in.
 3. With an approved test inbox, sign up, confirm, sign out and request one password reset. Open the newest message on the same device and browser profile. [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow) needs the verifier saved when the request began. Confirm the final address has no code or token and sign in with the new password.
 4. Filter callback URLs, query strings, cookies and authorization headers in hosting logs, analytics and error reporting. Matchwise disables Next.js development request logging locally.
 5. Review the project's password change and session timeout settings with the owner. Verify recovery and reauthentication in staging before enabling additional requirements.

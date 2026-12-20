@@ -104,8 +104,8 @@ export async function updatePasswordAction(formData: FormData) {
   configured();
   const password = getRawText(formData, "password");
   const confirmation = getRawText(formData, "confirmPassword");
-  if (password.length < 8 || password !== confirmation)
-    redirect("/reset-password?error=invalid");
+  if (password.length < 8) redirect("/reset-password?error=invalid");
+  if (password !== confirmation) redirect("/reset-password?error=mismatch");
 
   const supabase = await createClient();
   const { data, error: claimsError } = await supabase.auth.getClaims();
@@ -113,6 +113,9 @@ export async function updatePasswordAction(formData: FormData) {
     redirect("/forgot-password?error=expired");
 
   const { error } = await supabase.auth.updateUser({ password });
+  if (error?.code === "same_password") redirect("/reset-password?error=same");
+  if (error?.code === "weak_password") redirect("/reset-password?error=weak");
+  if (error?.status === 401) redirect("/forgot-password?error=expired");
   if (error && (!error.status || error.status >= 500)) recordFailure("auth.password", error.status);
   if (error) redirect("/reset-password?error=update");
 

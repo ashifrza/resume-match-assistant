@@ -2,8 +2,9 @@ import { redirect } from "next/navigation";
 import { AuthPanel } from "@/components/auth-panel";
 import { hasSupabaseConfig } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
+import { safeNextPath } from "@/lib/auth/safe-next-path";
 
-type SearchParams = Promise<{ error?: string; message?: string }>;
+type SearchParams = Promise<{ error?: string; message?: string; next?: string }>;
 
 export const metadata = { title: "Create an account" };
 
@@ -19,6 +20,6 @@ export default async function SignupPage({
   if (typeof data?.claims?.sub === "string") redirect("/dashboard");
 
   return (
-    <AuthPanel mode="signup" error={params.error} message={params.message} />
+    <AuthPanel mode="signup" error={params.error} message={params.message} nextPath={safeNextPath(params.next)} />
   );
 }

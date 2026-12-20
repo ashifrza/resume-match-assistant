@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { AuthSubmit, PasswordField } from "@/components/auth-controls";
+import { googleEnabled } from "@/lib/auth/google";
 import {
   requestPasswordResetAction,
   signInAction,
@@ -11,6 +13,10 @@ import {
 type AuthMode = "login" | "signup" | "forgot" | "reset";
 
 const errorMessages: Record<string, string> = {
+  google: "Google sign-in didn't finish. Try again or use your email and password.",
+  same: "Choose a password different from your current one.",
+  weak: "Choose a stronger password. Try a longer phrase with a mix of letters, numbers and symbols.",
+  mismatch: "The passwords don’t match. Enter the same password in both fields.",
   "slow-login": "Too many sign-in attempts. Wait five minutes before trying again.",
   "slow-signup": "Too many sign-up attempts. Check your inbox or try again in ten minutes.",
   "slow-recovery": "Please wait a minute before requesting another reset email. Use the newest link in your inbox.",
@@ -31,12 +37,12 @@ const errorMessages: Record<string, string> = {
 
 const successMessages: Record<string, string> = {
   "check-email": "Check your inbox. Open the latest confirmation link in this browser profile on this device.",
-  sent: "If an account uses that email, you’ll receive a reset link. Open the latest link in this browser profile on this device.",
+  sent: "If that email matches an account, a reset link is on its way. Open the newest link in this same browser profile.",
   "signed-out": "You have signed out.",
   "account-deleted": "Your account and saved data have been deleted.",
 };
 
-export function AuthPanel({
+export async function AuthPanel({
   mode,
   error,
   message,
@@ -47,10 +53,12 @@ export function AuthPanel({
   message?: string;
   nextPath?: string;
 }) {
+  const sent = mode === "forgot" && message === "sent" && !error;
+  const google = (mode === "login" || mode === "signup" || mode === "forgot") && await googleEnabled();
   const content = {
     login: { eyebrow: "WELCOME BACK", title: "Sign in to your workspace.", copy: "Open your saved comparisons and pick up where you left off." },
     signup: { eyebrow: "GET STARTED", title: "Create your account.", copy: "Set up your workspace to start comparing roles." },
-    forgot: { eyebrow: "ACCOUNT HELP", title: "Reset your password.", copy: "We will send a secure reset link if an account matches that email." },
+    forgot: { eyebrow: "ACCOUNT HELP", title: sent ? "Check your inbox." : "Reset your password.", copy: sent ? "" : "Enter the email you used for Matchwise. We’ll send a one-time link to choose a new password." },
     reset: { eyebrow: "ACCOUNT HELP", title: "Choose a new password.", copy: "Use at least 8 characters. Your new password will replace the old one." },
   }[mode];
 
@@ -75,41 +83,68 @@ export function AuthPanel({
         <section className="auth-card" id="main-content" tabIndex={-1}>
         <div className="auth-eyebrow"><span className="eyebrow-dot" />{content.eyebrow}</div>
         <h1>{content.title}</h1>
-        <p className="auth-copy">{content.copy}</p>
+        {content.copy && <p className="auth-copy">{content.copy}</p>}
         {error && Object.hasOwn(errorMessages, error) && <p className="auth-message auth-error" role="alert">{errorMessages[error]}</p>}
         {message && Object.hasOwn(successMessages, message) && <p className="auth-message auth-success" role="status">{successMessages[message]}</p>}
 
+        {google && mode !== "forgot" && <>
+          <GoogleButton nextPath={nextPath} />
+          <div className="auth-divider">or use email</div>
+        </>}
         {mode === "login" && <form action={signInAction} className="auth-form">
           <input type="hidden" name="next" value={nextPath} />
           <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
-          <label>Password<input name="password" type="password" autoComplete="current-password" required minLength={8} /></label>
-          <button className="button button-primary" type="submit">Sign in <span aria-hidden="true">→</span></button>
+          <PasswordField label="Password" login />
+          <AuthSubmit text="Sign in" loading="Signing in…" />
         </form>}
 
         {mode === "signup" && <form action={signUpAction} className="auth-form">
           <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
-          <label>Password<input name="password" type="password" autoComplete="new-password" required minLength={8} /></label>
-          <label>Confirm password<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={8} /></label>
-          <button className="button button-primary" type="submit">Create account <span aria-hidden="true">→</span></button>
+          <PasswordField label="Password (at least 8 characters)" />
+          <PasswordField label="Confirm password" confirm />
+          <AuthSubmit text="Create account" loading="Creating account…" />
         </form>}
 
-        {mode === "forgot" && <form action={requestPasswordResetAction} className="auth-form">
+        {sent && <>
+          <p className="auth-copy">Give it a few minutes and check Spam. If your email opens in another browser, copy the link into this one. Keep the link private.</p>
+          <Link className="button button-outline" href="/forgot-password">Try again or change email</Link>
+        </>}
+        {mode === "forgot" && !sent && <form action={requestPasswordResetAction} className="auth-form">
           <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
-          <button className="button button-primary" type="submit">Send reset link <span aria-hidden="true">→</span></button>
+          <AuthSubmit text="Send reset link" loading="Requesting link…" />
         </form>}
+        {mode === "forgot" && google && <>
+          <div className="auth-divider">Already use Google?</div>
+          <GoogleButton nextPath="/settings" />
+        </>}
 
         {mode === "reset" && <form action={updatePasswordAction} className="auth-form">
-          <label>New password<input name="password" type="password" autoComplete="new-password" required minLength={8} /></label>
-          <label>Confirm new password<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={8} /></label>
-          <button className="button button-primary" type="submit">Save new password <span aria-hidden="true">→</span></button>
+          <PasswordField label="New password" />
+          <PasswordField label="Confirm new password" confirm />
+          <AuthSubmit text="Save new password" loading="Saving password…" />
         </form>}
 
-        {mode === "login" && <p className="auth-footnote"><Link href="/forgot-password">Forgot password?</Link><span>New here? <Link href="/signup">Create an account</Link></span></p>}
+        {mode === "login" && <p className="auth-footnote"><span>New here? <Link href={"/signup?next=" + encodeURIComponent(nextPath)}>Create an account</Link></span></p>}
         {mode === "signup" && <p className="auth-footnote">Already have an account? <Link href="/login">Sign in</Link></p>}
-        {(mode === "forgot" || mode === "reset") && <p className="auth-footnote"><Link href="/login">Return to sign in</Link></p>}
+        {(mode === "forgot" || mode === "reset") && <p className="auth-footnote"><Link href="/login">Return to sign in</Link>{mode === "reset" && <Link href="/forgot-password">Request a fresh link</Link>}</p>}
         <p className="auth-privacy">Authentication is handled by Supabase. Passwords are never stored by this app.</p>
         </section>
       </section>
     </main>
+  );
+}
+
+function GoogleButton({ nextPath }: { nextPath: string }) {
+  // Plain navigation avoids prefetching a new PKCE verifier.
+  return (
+    <a className="button button-outline auth-google" href={"/auth/google?next=" + encodeURIComponent(nextPath)}>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z" />
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.17v2.84A11 11 0 0 0 12 23Z" />
+        <path fill="#FBBC05" d="M5.84 14.11a6.65 6.65 0 0 1 0-4.22V7.05H2.17a11 11 0 0 0 0 9.9l3.67-2.84Z" />
+        <path fill="#EA4335" d="M12 5.36c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.56 10.56 0 0 0 12 1 11 11 0 0 0 2.17 7.05l3.67 2.84C6.71 7.29 9.14 5.36 12 5.36Z" />
+      </svg>
+      Continue with Google
+    </a>
   );
 }

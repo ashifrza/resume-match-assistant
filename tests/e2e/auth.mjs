@@ -7,7 +7,7 @@ export async function testAuth({ page, origin, admin }) {
   const replacement = randomUUID() + "Bb8!";
   const field = name => page.locator('.auth-form [name="' + name + '"]');
   const submit = async path => {
-    await page.locator(".auth-form button").click();
+    await page.locator('.auth-form button[type="submit"]').click();
     await page.waitForURL(origin + path);
   };
   const signOut = async () => {
@@ -26,6 +26,60 @@ export async function testAuth({ page, origin, admin }) {
     await page.goto(origin + destination);
     await page.waitForURL(origin + destination);
   }
+
+  const request = page.request;
+  const get = path => request.get(origin + path, { maxRedirects: 0 });
+  for (const [width, colorScheme] of [[360, "dark"], [1440, "light"]]) {
+    await page.setViewportSize({ width, height: 810 });
+    await page.emulateMedia({ colorScheme });
+    for (const path of ["/signup", "/forgot-password", "/login?next=%2Fbilling"]) {
+      await page.goto(origin + path);
+      await page.getByRole("link", { name: "Continue with Google" }).waitFor();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+  }
+  await page.getByRole("button", { name: "Show password", exact: true }).click();
+  assert.equal(await field("password").getAttribute("type"), "text");
+  await page.getByRole("button", { name: "Hide password", exact: true }).click();
+  assert.equal(await field("password").getAttribute("type"), "password");
+  const google = await page.getByRole("link", { name: "Continue with Google" }).getAttribute("href");
+  const start = await get(google);
+  assert.equal(start.status(), 303);
+  const provider = new URL(start.headers().location);
+  assert.equal(provider.origin, new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin);
+  assert.equal(provider.searchParams.get("provider"), "google");
+  assert.equal(provider.searchParams.get("redirect_to"), "http://localhost:3000/auth/confirm");
+  assert.ok(provider.searchParams.get("code_challenge"));
+  assert.ok(!provider.href.includes("billing"));
+  assert.equal((await request.get(origin + google, {
+    headers: { "sec-purpose": "prefetch" }, maxRedirects: 0,
+  })).status(), 403);
+  await callback({ error: "access_denied" }, "/login?error=google&next=%2Fbilling");
+  await page.getByRole("alert").filter({ hasText: "Google" }).waitFor();
+  for (const [path, target] of [[google, "/billing"], ["/auth/google?next=//example.com", "/dashboard"]]) {
+    await get(path);
+    const response = await get("/auth/confirm?code=fixture-code");
+    assert.equal(response.headers().location, target);
+    assert.ok(!(await page.context().cookies()).some(c => c.name === "mw-google-next"), "Google destination still present");
+    await page.context().clearCookies();
+  }
+  console.log("PASS Simulated Google start, cancellation, PKCE callback and local destinations");
+
+  await page.goto(origin + "/login");
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await page.waitForURL(origin + "/forgot-password");
+  await page.getByRole("button", { name: "Send reset link" }).waitFor();
+  await field("email").fill(email);
+  await submit("/forgot-password?message=sent");
+  await page.getByRole("heading", { name: "Check your inbox." }).waitFor();
+  const fallback = await get("/?code=fixture-code&next=//example.com");
+  assert.equal(fallback.status(), 307);
+  const destination = new URL(fallback.headers().location, origin);
+  assert.equal(destination.href, origin + "/auth/confirm?code=fixture-code");
+  const recovery = await get(destination.pathname + destination.search);
+  assert.equal(recovery.headers().location, "/reset-password");
+  await page.context().clearCookies();
+  console.log("PASS Simulated email request and Site URL fallback");
 
   await page.goto(origin + "/reset-password");
   await page.waitForURL(origin + "/forgot-password?error=expired");
@@ -59,7 +113,7 @@ export async function testAuth({ page, origin, admin }) {
     await callback(link, "/reset-password");
     await field("password").fill(replacement);
     await field("confirmPassword").fill(password);
-    await submit("/reset-password?error=invalid");
+    await submit("/reset-password?error=mismatch");
     await field("password").fill(replacement);
     await field("confirmPassword").fill(replacement);
     await submit("/dashboard");

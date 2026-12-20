@@ -42,13 +42,13 @@ async function check(name, run) {
     // Never include provider request headers, signed links or the browser's cookies.
     const reason = error instanceof assert.AssertionError ? error.message.split("\n")[0]
       : error.code || error.name;
-    console.error("FAIL", name, reason, error.stack?.split("\n").find(line => line.includes("tests/e2e/"))?.trim() || "");
+    console.error("FAIL", name, reason, error.stack?.split("\n").find(line => line.replaceAll("\\", "/").includes("tests/e2e/"))?.trim() || "");
     failures.push(name);
   }
 }
 
 async function publicChecks(page) {
-  const landing = await page.goto(origin);
+  const landing = await page.goto(origin, { waitUntil: "domcontentloaded", timeout: 60000 });
   const headers = landing.headers();
   assert.equal(headers["x-frame-options"], "DENY");
   assert.equal(headers["x-content-type-options"], "nosniff");
@@ -165,7 +165,8 @@ async function main() {
   assert.equal(env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, ""), appOrigin);
   assert.ok(env.STRIPE_SECRET_KEY?.startsWith("sk_test_"), "Test Stripe key required");
   // Keep the test signing secret local to this child server. Never attach to an existing server.
-  const preload = ocrOnly || journey ? ["--import", "./tests/e2e/ocr-provider.mjs"] : [];
+  const preload = authOnly ? ["--import", "./tests/e2e/auth-provider.mjs"]
+    : ocrOnly || journey ? ["--import", "./tests/e2e/ocr-provider.mjs"] : [];
   const server = spawn(process.execPath, [...preload, "node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", port], {
     windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
     env: { ...env, STRIPE_WEBHOOK_SECRET: webhookSecret, ...((ocrOnly || journey) && { GEMINI_API_KEY: "test-only" }) },

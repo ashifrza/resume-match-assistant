@@ -10,6 +10,11 @@ const appUrl = process.env.NEXT_PUBLIC_APP_URL ||
 if (process.env.VERCEL_ENV === "preview" && !appUrl?.startsWith("https://")) {
   throw new Error("Preview builds need an HTTPS NEXT_PUBLIC_APP_URL or VERCEL_URL.");
 }
+if (process.env.VERCEL_ENV === "production" && (!appUrl || !appUrl.startsWith("https://") ||
+    new URL(appUrl).origin !== appUrl.replace(/\/$/, "") ||
+    ["localhost", "127.0.0.1", "[::1]"].includes(new URL(appUrl).hostname))) {
+  throw new Error("Set NEXT_PUBLIC_APP_URL to the public HTTPS origin before deploying.");
+}
 
 // Static pages use Next's inline hydration data and the next-themes startup script.
 const csp = [
