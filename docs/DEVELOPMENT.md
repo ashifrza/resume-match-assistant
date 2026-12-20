@@ -1,4 +1,4 @@
-# Matchwise developer guide
+ # Matchwise developer guide
 
 Start with the [local setup](../README.md#run-it-on-your-pc). You can run a comparison with a development Supabase project and a Gemini key. Configure additional services only when you need the features below.
 
