@@ -13,7 +13,7 @@ import {
 type AuthMode = "login" | "signup" | "forgot" | "reset";
 
 const errorMessages: Record<string, string> = {
-  google: "Google sign-in didn't finish. Try again or use your email and password.",
+  google: "Google sign-in is in private testing. Sign in with your email and password or use Forgot password.",
   same: "Choose a password different from your current one.",
   weak: "Choose a stronger password. Try a longer phrase with a mix of letters, numbers and symbols.",
   mismatch: "The passwords don’t match. Enter the same password in both fields.",
@@ -54,7 +54,9 @@ export async function AuthPanel({
   nextPath?: string;
 }) {
   const sent = mode === "forgot" && message === "sent" && !error;
-  const google = (mode === "login" || mode === "signup" || mode === "forgot") && await googleEnabled();
+  // Google is restricted to an existing tester by Supabase. Starting OAuth
+  // after requesting a reset would also replace the recovery verifier.
+  const google = (mode === "login" || (mode === "forgot" && !sent)) && await googleEnabled();
   const content = {
     login: { eyebrow: "WELCOME BACK", title: "Sign in to your workspace.", copy: "Open your saved comparisons and pick up where you left off." },
     signup: { eyebrow: "GET STARTED", title: "Create your account.", copy: "Set up your workspace to start comparing roles." },
@@ -87,10 +89,6 @@ export async function AuthPanel({
         {error && Object.hasOwn(errorMessages, error) && <p className="auth-message auth-error" role="alert">{errorMessages[error]}</p>}
         {message && Object.hasOwn(successMessages, message) && <p className="auth-message auth-success" role="status">{successMessages[message]}</p>}
 
-        {google && mode !== "forgot" && <>
-          <GoogleButton nextPath={nextPath} />
-          <div className="auth-divider">or use email</div>
-        </>}
         {mode === "login" && <form action={signInAction} className="auth-form">
           <input type="hidden" name="next" value={nextPath} />
           <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
@@ -106,16 +104,16 @@ export async function AuthPanel({
         </form>}
 
         {sent && <>
-          <p className="auth-copy">Give it a few minutes and check Spam. If your email opens in another browser, copy the link into this one. Keep the link private.</p>
+          <p className="auth-copy">If your email opens in another browser, copy the link before clicking it and paste it into this browser. Check Spam if the email hasn’t arrived after a few minutes.</p>
           <Link className="button button-outline" href="/forgot-password">Try again or change email</Link>
         </>}
         {mode === "forgot" && !sent && <form action={requestPasswordResetAction} className="auth-form">
           <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
           <AuthSubmit text="Send reset link" loading="Requesting link…" />
         </form>}
-        {mode === "forgot" && google && <>
-          <div className="auth-divider">Already use Google?</div>
-          <GoogleButton nextPath="/settings" />
+        {google && <>
+          <div className="auth-divider" id="google-access">Private testing only</div>
+          <GoogleButton nextPath={mode === "forgot" ? "/settings" : nextPath} />
         </>}
 
         {mode === "reset" && <form action={updatePasswordAction} className="auth-form">
@@ -137,7 +135,7 @@ export async function AuthPanel({
 function GoogleButton({ nextPath }: { nextPath: string }) {
   // Plain navigation avoids prefetching a new PKCE verifier.
   return (
-    <a className="button button-outline auth-google" href={"/auth/google?next=" + encodeURIComponent(nextPath)}>
+    <a className="button button-outline auth-google" aria-describedby="google-access" href={"/auth/google?next=" + encodeURIComponent(nextPath)}>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z" />
         <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.17v2.84A11 11 0 0 0 12 23Z" />

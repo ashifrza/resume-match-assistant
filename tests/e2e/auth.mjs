@@ -34,7 +34,14 @@ export async function testAuth({ page, origin, admin }) {
     await page.emulateMedia({ colorScheme });
     for (const path of ["/signup", "/forgot-password", "/login?next=%2Fbilling"]) {
       await page.goto(origin + path);
-      await page.getByRole("link", { name: "Continue with Google" }).waitFor();
+      const googleLink = page.getByRole("link", { name: "Continue with Google" });
+      if (path === "/signup") {
+        await page.getByRole("button", { name: "Create account" }).waitFor();
+        assert.equal(await googleLink.count(), 0);
+      } else {
+        await googleLink.waitFor();
+        await page.getByText("Private testing only", { exact: true }).waitFor();
+      }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
   }
@@ -72,6 +79,7 @@ export async function testAuth({ page, origin, admin }) {
   await field("email").fill(email);
   await submit("/forgot-password?message=sent");
   await page.getByRole("heading", { name: "Check your inbox." }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Continue with Google" }).count(), 0);
   const fallback = await get("/?code=fixture-code&next=//example.com");
   assert.equal(fallback.status(), 307);
   const destination = new URL(fallback.headers().location, origin);
